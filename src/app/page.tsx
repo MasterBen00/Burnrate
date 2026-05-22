@@ -33,6 +33,10 @@ export default async function HomePage() {
         <Link href="/categories" className="text-muted-foreground hover:text-foreground">
           Categories
         </Link>
+        <span className="text-muted-foreground">/</span>
+        <Link href="/exports" className="text-muted-foreground hover:text-foreground">
+          Exports
+        </Link>
       </nav>
 
       <header className="mb-8 space-y-1">

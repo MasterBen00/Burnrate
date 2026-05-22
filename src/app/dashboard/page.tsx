@@ -71,6 +71,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
         <Link href="/categories" className="text-muted-foreground hover:text-foreground">
           Categories
         </Link>
+        <span className="text-muted-foreground">/</span>
+        <Link href="/exports" className="text-muted-foreground hover:text-foreground">
+          Exports
+        </Link>
       </nav>
 
       <header className="mb-6 space-y-1">

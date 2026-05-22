@@ -4,22 +4,23 @@ Move items between sections as state changes. Newest at the top within each sect
 
 ---
 
-## Backlog (Phase 1 — MVP)
+## Backlog (post-MVP — pick from real-world usage)
 
-- [ ] **F001-4** — Dexie cache + outbox table, populated on first load. (Deferred — MVP requires online for writes; revisit in Phase 2 with the sync engine.)
+- [ ] **Smoke test** — generate a Markdown export for last 30 days, paste into Claude, verify the analysis is useful in one shot. Update `KNOWN_ISSUES` if anything is missing.
+- [ ] **Provision Turso + Vercel deploy** — see `docs/deployment/VERCEL.md`.
+- [ ] **F001-4** — Dexie cache + outbox (deferred from MVP; sync engine groundwork).
 - [ ] **F002-edit-ui** — Rename / change-type form for accounts.
 - [ ] **F003-edit-ui** — Rename / change-nature / recolor / reparent form for categories.
-- [ ] **F003-icon-picker** — Curated icon picker (lucide) and color palette for categories.
-- [ ] **F004-bundle-tighten** — `/dashboard` First-Load is 229 kB (Recharts). Evaluate `next/dynamic({ ssr: false })` for the chart components and/or a lighter chart lib once F005 ships.
-- [ ] **F005-1** — Export pipeline scaffolding (loader → analyzers → builder → formatter) in `src/core/exports/`.
-- [ ] **F005-2** — Markdown formatter producing the canonical 11 sections from `AI_EXPORT_SPEC.md`. Vitest snapshot tests for determinism.
-- [ ] **F005-3** — JSON formatter (deterministic key order, schema versioned).
-- [ ] **F005-4** — Prompt generator with three starter templates (`general-analysis.md`, `survival-focus.md`, `savings-focus.md`) in `src/core/ai/prompts/`.
-- [ ] **F005-5** — `/exports` Center UI: range picker, format toggle, target-model selector, intent selector, preview, copy, download.
-- [ ] **F005-6** — Prior-period comparison metrics (Δ vs prior period) — new analyzers, used by the export's Headline Metrics table.
-- [ ] **More tests** — Vitest tests for `runway`, `savingsRate`, `categoryBreakdown`, `topTransactions` (round out analytics coverage).
-- [ ] **Transfer UI** — expose the `transfer` kind in Quick-add; needs destination-account selector and ValidationError mapping.
-- [ ] **Balance SQL aggregate** — replace in-JS `computeBalances` fetch with a single aggregate query once perf budget tightens.
+- [ ] **F003-icon-picker** — Curated icon picker + color palette for categories.
+- [ ] **F004-bundle-tighten** — `/dashboard` First-Load is 229 kB. Evaluate `next/dynamic({ ssr: false })` for charts or a lighter chart lib.
+- [ ] **F005-csv** — CSV formatter (per spec, deferred to Phase 2).
+- [ ] **F005-pdf** — React PDF formatter behind dynamic import.
+- [ ] **F005-chunking** — When token estimate exceeds the hard limit even after collapse, return `ExportArtifact[]` with a shared Global Summary per chunk.
+- [ ] **More tests** — `runway`, `savingsRate`, `categoryBreakdown`, `topTransactions`, `priorPeriodOf`, `tldr` (round out analytics + export coverage).
+- [ ] **Transfer UI** — expose `transfer` kind in Quick-add.
+- [ ] **Balance SQL aggregate** — replace in-JS `computeBalances` fetch with a SQL aggregate query.
+- [ ] **Recurring detection** (Phase 2) — `RecurringDetector` analyzer; replace section 7 placeholder.
+- [ ] **Anomaly detection** (Phase 2) — `AnomalyDetector` analyzer; replace section 8 placeholder.
 
 ## In Progress
 
@@ -31,20 +32,20 @@ _(empty)_
 
 ## Done
 
-- [x] 2026-05-22 — **F004-4** — Recharts cashflow line + category donut (route-scoped via Next code-split).
-- [x] 2026-05-22 — **F004-3** — `dashboardPipeline.ts` composing 7 metrics into `DashboardData`, Vitest covered.
-- [x] 2026-05-22 — **F004-2** — Pure metric calculators in `src/core/analytics/metrics/` (balance, burnRate, runway, savingsRate, discretionaryRatio, cashflow, categoryBreakdown, topTransactions). 26 Vitest tests.
-- [x] 2026-05-22 — **F004-1** — `/dashboard` route with period selector (5 presets + Custom) and 6 KPI cards.
-- [x] 2026-05-22 — **Vitest setup** — `vitest.config.ts` with `@/` alias.
-- [x] 2026-05-22 — **`core/lib/periods.ts`** — period preset → DateRange resolver.
-- [x] 2026-05-22 — **DateRange promoted to `core/lib/dates.ts`** — was incorrectly living in features/expenses/dto.
-- [x] 2026-05-22 — **`computeBalance` promoted to `core/analytics/metrics/balance.ts`** — second use case (accounts + dashboard runway).
-- [x] 2026-05-22 — **F003-3** — Category selector in Quick-add.
-- [x] 2026-05-22 — **F003-2** — Default category tree seeded.
-- [x] 2026-05-22 — **F003-1** — Categories slice + /categories tree view.
-- [x] 2026-05-22 — **`core/lib/errors.ts`** — error taxonomy materialized.
-- [x] 2026-05-22 — **F002-3** — Account selector in Quick-add.
-- [x] 2026-05-22 — **F002-2** — Default seed accounts.
-- [x] 2026-05-22 — **F002-1** — Accounts CRUD with derived balance.
+- [x] 2026-05-22 — **F005-5** — `/exports` Center UI with form, preview, copy + download, model + intent selectors.
+- [x] 2026-05-22 — **F005-4** — Three prompt templates (general, survival-focus, savings-focus) + registry + slot-fill builder.
+- [x] 2026-05-22 — **F005-3** — JSON formatter with canonical key order, schema 1.0.0, Zod-validated.
+- [x] 2026-05-22 — **F005-2** — Markdown formatter producing 11 canonical sections with token-aware collapse.
+- [x] 2026-05-22 — **F005-1** — Export pipeline scaffolding: `RangeExporter`, `analysisBundle`, `tldr`, `prompt-builders`.
+- [x] 2026-05-22 — **F005-6** — Prior-period comparison: composer runs the dashboard pipeline twice and the markdown formatter emits Δ columns.
+- [x] 2026-05-22 — **AI subsystem** — `core/ai/sparkline.ts`, `core/ai/summarizers/`, `core/ai/prompts/` registry.
+- [x] 2026-05-22 — **F004-4** — Recharts cashflow line + category donut.
+- [x] 2026-05-22 — **F004-3** — `dashboardPipeline.ts`.
+- [x] 2026-05-22 — **F004-2** — Pure metric calculators + 26 Vitest tests.
+- [x] 2026-05-22 — **F004-1** — `/dashboard` route with period selector + KPI cards.
+- [x] 2026-05-22 — **Vitest setup** + `core/lib/periods.ts` + `DateRange` promotion + `computeBalance` promotion.
+- [x] 2026-05-22 — **F003-1/-2/-3** — Categories slice + default tree + Quick-add selector.
+- [x] 2026-05-22 — **`core/lib/errors.ts`** — error taxonomy.
+- [x] 2026-05-22 — **F002-1/-2/-3** — Accounts CRUD + default seed + Quick-add selector.
 - [x] 2026-05-22 — **F001-1/-2/-3** — Transactions CRUD, Quick-add form, recent list.
 - [x] 2026-05-22 — **F000** — Scaffold + documentation system.
