@@ -3,7 +3,7 @@
 _Single source of truth for what exists and what's next. Update at every Session End._
 
 **Last updated:** 2026-05-22
-**Updated by:** Session 2 — F001 (Expenses) data layer + minimal UI
+**Updated by:** Session 3 — F002 (Accounts)
 
 ---
 
@@ -11,24 +11,24 @@ _Single source of truth for what exists and what's next. Update at every Session
 
 - [x] Project documentation and AI memory system established (`docs/`, `CLAUDE.md`).
 - [x] Architecture defined and recorded in ADRs 0001–0006.
-- [x] Database schema (Drizzle) defined in `src/core/db/schema.ts`; documented in `docs/db/SCHEMA.md`.
-- [x] Dexie client cache schema defined in `src/core/dexie/db.ts`.
-- [x] Next.js 15 + TypeScript + Tailwind + shadcn primitives + Drizzle + libSQL scaffold runs (`next dev`, `next build`).
+- [x] Database schema (Drizzle) in `src/core/db/schema.ts`; documented in `docs/db/SCHEMA.md`.
+- [x] Dexie client cache schema in `src/core/dexie/db.ts`.
+- [x] Next.js 15 + TypeScript + Tailwind + shadcn primitives + Drizzle + libSQL scaffold runs (dev + build).
 - [x] Domain Zod schemas (Transaction, Account, Category) in `src/core/domain/`.
 - [x] `core/config/` constants, limits, thresholds, flags.
 - [x] AI export spec (`docs/exports/AI_EXPORT_SPEC.md`) — canonical markdown format and token policy.
 - [x] Local DB working via `file:./dev.db`; migrations applied via `drizzle-kit migrate`.
-- [x] **F001 — Expenses (data layer + minimal UI)** —
-  - Zod input schemas in `src/features/expenses/dto.ts` (source of truth).
-  - Pure service helpers in `src/features/expenses/service.ts` (`buildTransactionRow`).
-  - Server queries in `src/features/expenses/queries.ts` (`recentTransactions`, `transactionById`, lite lookups).
-  - Server actions in `src/features/expenses/actions.ts` (`createTransaction`, `deleteTransaction`, `updateTransactionNote`).
-  - RSC list (`components/server/RecentTransactions.tsx`) + client quick-add form (`components/client/QuickAddForm.tsx`) + delete button.
-  - Minimal default seed (`src/core/db/seed.ts`) creates a "Cash" account and "Other" category on first load so the app is usable before F002/F003.
-  - `app/page.tsx` rewired: quick-add card on top, recent list below.
-- [x] shadcn primitives written by hand (`button`, `input`, `label`, `card`) — avoids interactive `shadcn init`.
-- [x] ESLint boundary config corrected — restriction now applies only to `core/exports/**`, `core/ai/**`, `core/analytics/**` (was incorrectly global).
-- [x] `next.config.ts` updated for Next 15's `typedRoutes` top-level option.
+- [x] **F001 — Expenses (data layer + minimal UI)** — Zod dto, service, queries, actions; quick-add form; recent list with delete.
+- [x] **F002 — Accounts** —
+  - Zod inputs in `src/features/accounts/dto.ts`; `AccountWithBalance` shape adds derived balance to the canonical `Account`.
+  - `src/features/accounts/service.ts`: pure `buildAccountRow`, `computeBalance`, `computeBalances` (testable, deterministic).
+  - `src/features/accounts/queries.ts`: `listAccountsWithBalances`, `accountById`, `listAccountsForSelector`, `accountHasTransactions`.
+  - Server actions: `createAccount`, `updateAccount`, `archiveAccount`, `restoreAccount`.
+  - `/accounts` route with RSC list of cards (name, type, currency, derived balance) + add form + archive/restore button.
+  - Nav links between `/` and `/accounts`.
+- [x] **F002-2 — Default seed extended.** `ensureDefaults` now seeds Cash, bKash, Nagad, Primary Bank on first install (idempotent — leaves existing data alone).
+- [x] **F002-3 — Account selector in Quick-add.** Form now shows real accounts, defaults to last-used (via `localStorage`), derives currency from selected account, persists choice across submits.
+- [x] New shadcn primitive: `src/components/ui/select.tsx` — styled native `<select>` (radix Select deferred until a feature actually needs search/virtualization).
 
 ## In Progress
 
@@ -40,23 +40,33 @@ _(none)_
 
 ## Next Recommended Step
 
-**F002 — Accounts (full slice).** The seed currently creates a single Cash account; F002 replaces this with proper CRUD and the default seed set (Cash, bKash, Nagad, Primary Bank).
+**F003 — Categories.** The Quick-add form is pinned to a single seed category ("Other"). F003 replaces the single-category seed with the default tree from `docs/features/003-categories.md` and adds the selector.
 
-1. Read `docs/features/002-accounts.md`.
-2. Add `src/features/accounts/dto.ts` (Zod for Account create/update inputs).
-3. Add `src/features/accounts/queries.ts` (`listAccounts`, `accountById`, balance derivation).
-4. Add `src/features/accounts/actions.ts` (`createAccount`, `updateAccount`, `archiveAccount`).
-5. Add `/accounts` route with list + add form.
-6. Replace the single-account seed in `src/core/db/seed.ts` with the F002 default set, or remove it once `/onboarding` lands.
-7. Wire the Quick-add form to accept an account selector instead of the hardcoded default.
+1. Read `docs/features/003-categories.md`.
+2. Build `src/features/categories/` slice (dto, service, queries, actions) mirroring the accounts slice.
+3. Update `src/core/db/seed.ts` to replace the single "Other" category with the default tree when no categories exist.
+4. Add `/categories` route (list + add form).
+5. Add category selector to Quick-add (`F003-3`), mirroring how the account selector landed.
+6. Move the hierarchy validation logic (no >2 levels, no cycles) into `service.ts` as pure functions.
 
-After F002, F003 (Categories) follows the same pattern with the seed category tree from `docs/features/003-categories.md`.
+After F003, all three foundational entities are in place. F004 (Dashboard) follows — first real analyzer work.
 
 ## Known Issues
 
-- **No category selector in Quick-add yet.** Form pins every transaction to the single seeded "Other" category. Will be lifted in F003 — the dto already supports arbitrary `categoryId` so the form is the only thing to change.
-- **No account selector in Quick-add yet.** Same situation; lifted in F002.
-- **No tests yet.** Per `docs/testing/TESTING.md`, the service helpers in `src/features/expenses/service.ts` and the money utilities in `src/core/lib/money.ts` are the most-valuable to test. Add when F001 gets revisited.
-- **Transfer kind not exposed in UI.** Schema supports it; the form omits the `transfer` option for now. Add when F002 lands (transfers need a destination account selector).
-- **`next-pwa` still emits during dev builds** — disabled in `dev` per `next.config.ts`, so this only matters on `build`. No regression.
-- **No Turso instance provisioned.** Running against `file:./dev.db` locally. Production deploy requires real Turso URL + token (see `docs/deployment/VERCEL.md`).
+- **No edit UI for accounts.** Server action `updateAccount` exists; client form is archive/restore only. Rename/change-type added when there's a real need.
+- **No "delete account" path.** By design — archive preserves history. Spec calls for archive over delete; we are following it.
+- **Multi-currency conversion not implemented.** Each account is single-currency; cross-currency transfers will need an FX field (Phase 3, per spec out-of-scope).
+- **Balance derivation fetches all transaction rows.** Fine at MVP scale (<2000 rows). When `BUDGETS.md` thresholds tighten, move to SQL aggregate (one query with `GROUP BY accountId` + a UNION for transfer credits).
+- **No optimistic update on the list.** Same as F001 — pending Zustand store work in Phase 2.
+- **Transfer kind still not exposed in UI.** Schema supports it. Will land when transfers become useful (probably alongside Phase 2 multi-account flows).
+- **No tests yet.** `computeBalance` is the most-valuable test target now alongside `buildTransactionRow` and money utilities.
+- **No Turso instance provisioned.** Local-only via `file:./dev.db`.
+
+## Bundle (current)
+
+```
+/           2.85 kB feature  ·  141 kB First Load JS
+/accounts   2.48 kB feature  ·  141 kB First Load JS
+```
+
+Shared client chunk dominates First Load. Still ~10 kB over `BUDGETS.md` target (130 kB). Will reclaim when charts (F004) and PDF (F005) go behind dynamic import.

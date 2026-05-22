@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { createTransaction } from '@/features/expenses/actions';
 import { toMinorUnits } from '@/core/lib/money';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
@@ -17,34 +18,51 @@ const FormSchema = z.object({
     .string()
     .min(1, 'Required')
     .refine((v) => !Number.isNaN(Number(v)) && Number(v) > 0, 'Must be a positive number'),
+  accountId: z.string().min(1, 'Required'),
   note: z.string().max(500).optional(),
   date: z.string().min(1),
 });
 type FormValues = z.infer<typeof FormSchema>;
 
+const LAST_USED_ACCOUNT_KEY = 'burnrate.lastUsedAccountId';
+
+export type QuickAddAccount = { id: string; name: string; type: string; currency: string };
+
 type Props = {
-  accountId: string;
+  accounts: QuickAddAccount[];
   categoryId: string;
-  currency?: string;
+  defaultAccountId: string;
 };
 
-export function QuickAddForm({ accountId, categoryId, currency = DEFAULT_CURRENCY }: Props) {
+export function QuickAddForm({ accounts, categoryId, defaultAccountId }: Props) {
   const [isPending, startTransition] = useTransition();
-  const [status, setStatus] = useState<{ kind: 'idle' } | { kind: 'ok'; at: number } | { kind: 'err'; msg: string }>({
+  const [status, setStatus] = useState<{ kind: 'idle' } | { kind: 'ok' } | { kind: 'err'; msg: string }>({
     kind: 'idle',
   });
 
-  const todayLocal = new Date().toISOString().slice(0, 10);
+  const todayLocal = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
-    defaultValues: { kind: 'expense', amount: '', note: '', date: todayLocal },
+    defaultValues: { kind: 'expense', amount: '', accountId: defaultAccountId, note: '', date: todayLocal },
   });
+
+  // Restore last-used account on mount (client-only; localStorage isn't available server-side).
+  useEffect(() => {
+    const last = typeof window !== 'undefined' ? localStorage.getItem(LAST_USED_ACCOUNT_KEY) : null;
+    if (last && accountById.has(last)) setValue('accountId', last);
+  }, [accountById, setValue]);
+
+  const accountId = watch('accountId');
+  const currency = accountById.get(accountId)?.currency ?? DEFAULT_CURRENCY;
 
   const onSubmit = (values: FormValues) => {
     const occurredAt = new Date(values.date + 'T12:00:00Z').toISOString();
@@ -56,19 +74,28 @@ export function QuickAddForm({ accountId, categoryId, currency = DEFAULT_CURRENC
           kind: values.kind,
           amount: amountMinor,
           currency,
-          accountId,
+          accountId: values.accountId,
           categoryId,
           note: values.note?.trim() ? values.note.trim() : null,
           occurredAt,
           timezone: DEFAULT_TIMEZONE,
         });
-        reset({ kind: values.kind, amount: '', note: '', date: todayLocal });
-        setStatus({ kind: 'ok', at: Date.now() });
+        if (typeof window !== 'undefined') localStorage.setItem(LAST_USED_ACCOUNT_KEY, values.accountId);
+        reset({ kind: values.kind, amount: '', accountId: values.accountId, note: '', date: todayLocal });
+        setStatus({ kind: 'ok' });
       } catch (e) {
         setStatus({ kind: 'err', msg: e instanceof Error ? e.message : 'Failed to save' });
       }
     });
   };
+
+  if (accounts.length === 0) {
+    return (
+      <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
+        No accounts yet. Add one in <span className="font-medium">Accounts</span> first.
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -98,14 +125,27 @@ export function QuickAddForm({ accountId, categoryId, currency = DEFAULT_CURRENC
           {errors.amount && <p className="text-xs text-danger">{errors.amount.message}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="date">Date</Label>
-          <Input id="date" type="date" {...register('date')} />
+          <Label htmlFor="account">Account</Label>
+          <Select id="account" {...register('accountId')}>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </Select>
+          {errors.accountId && <p className="text-xs text-danger">{errors.accountId.message}</p>}
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="note">Note (optional)</Label>
-        <Input id="note" placeholder="e.g. Iftar with family" {...register('note')} />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="date">Date</Label>
+          <Input id="date" type="date" {...register('date')} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="note">Note (optional)</Label>
+          <Input id="note" placeholder="e.g. Iftar with family" {...register('note')} />
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

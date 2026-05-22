@@ -8,5 +8,6 @@ YYYY-MM-DD · <task> · <one-sentence outcome>
 
 ---
 
+- 2026-05-22 · F002 accounts · Accounts slice (dto/service/queries/actions), /accounts route with derived balances, default seed expanded, Quick-add gained an account selector with last-used persistence.
 - 2026-05-22 · F001 expenses · Data layer + minimal UI shipped; quick-add form and recent list working end-to-end against local libSQL.
 - 2026-05-22 · scaffold · Documentation system, architecture spec, and runnable Next.js skeleton established.

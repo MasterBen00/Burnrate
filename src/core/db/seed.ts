@@ -6,23 +6,32 @@ import { nowIso } from '@/core/lib/dates';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
 
 /**
- * Minimal seed so F001 (Expenses) is functional before F002/F003 land.
- * Creates a single "Cash" account and a single "Other" category if neither exists.
+ * First-run seed.
  *
- * This will be superseded by the full onboarding flow in F002/F003. Until then, the
- * server calls ensureDefaults() before any read so the app is usable from a fresh DB.
+ * Idempotent: only seeds when there are NO accounts (or NO categories) yet.
+ * Existing users keep whatever they have. Fresh installs get the default set.
+ *
+ * F002 expanded the account set to {Cash, bKash, Nagad, Primary Bank}.
+ * F003 will replace the single "Other" category with the full default tree.
  */
-export async function ensureDefaults(): Promise<{ accountId: string; categoryId: string }> {
+type DefaultAccount = { name: string; type: 'cash' | 'bkash' | 'nagad' | 'bank' };
+
+const DEFAULT_ACCOUNTS: DefaultAccount[] = [
+  { name: 'Cash', type: 'cash' },
+  { name: 'bKash', type: 'bkash' },
+  { name: 'Nagad', type: 'nagad' },
+  { name: 'Primary Bank', type: 'bank' },
+];
+
+export async function ensureDefaults(): Promise<{ firstAccountId: string; firstCategoryId: string }> {
   const now = nowIso();
 
-  const existingAccount = await db.select({ id: accounts.id }).from(accounts).limit(1);
-  let accountId = existingAccount[0]?.id;
-  if (!accountId) {
-    accountId = uuidv7();
-    await db.insert(accounts).values({
-      id: accountId,
-      name: 'Cash',
-      type: 'cash',
+  const existingAccounts = await db.select({ id: accounts.id }).from(accounts).limit(1);
+  if (existingAccounts.length === 0) {
+    const rows = DEFAULT_ACCOUNTS.map((a) => ({
+      id: uuidv7(),
+      name: a.name,
+      type: a.type,
       currency: DEFAULT_CURRENCY,
       openingBalance: 0,
       includeInBurn: true,
@@ -30,15 +39,14 @@ export async function ensureDefaults(): Promise<{ accountId: string; categoryId:
       archivedAt: null,
       createdAt: now,
       updatedAt: now,
-    });
+    }));
+    await db.insert(accounts).values(rows);
   }
 
   const existingCategory = await db.select({ id: categories.id }).from(categories).limit(1);
-  let categoryId = existingCategory[0]?.id;
-  if (!categoryId) {
-    categoryId = uuidv7();
+  if (existingCategory.length === 0) {
     await db.insert(categories).values({
-      id: categoryId,
+      id: uuidv7(),
       name: 'Other',
       parentId: null,
       nature: 'discretionary',
@@ -51,7 +59,13 @@ export async function ensureDefaults(): Promise<{ accountId: string; categoryId:
     });
   }
 
-  return { accountId, categoryId };
+  // Return the first of each so callers (e.g. the Quick-add page) have something to default to.
+  const firstAccount = await db.select({ id: accounts.id }).from(accounts).limit(1);
+  const firstCategory = await db.select({ id: categories.id }).from(categories).limit(1);
+  return {
+    firstAccountId: firstAccount[0]?.id ?? '',
+    firstCategoryId: firstCategory[0]?.id ?? '',
+  };
 }
 
 export const DEFAULT_TZ = DEFAULT_TIMEZONE;
