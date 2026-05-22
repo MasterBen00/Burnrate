@@ -3,32 +3,29 @@
 _Single source of truth for what exists and what's next. Update at every Session End._
 
 **Last updated:** 2026-05-22
-**Updated by:** Session 3 — F002 (Accounts)
+**Updated by:** Session 4 — F003 (Categories)
 
 ---
 
 ## Completed
 
-- [x] Project documentation and AI memory system established (`docs/`, `CLAUDE.md`).
-- [x] Architecture defined and recorded in ADRs 0001–0006.
-- [x] Database schema (Drizzle) in `src/core/db/schema.ts`; documented in `docs/db/SCHEMA.md`.
-- [x] Dexie client cache schema in `src/core/dexie/db.ts`.
-- [x] Next.js 15 + TypeScript + Tailwind + shadcn primitives + Drizzle + libSQL scaffold runs (dev + build).
-- [x] Domain Zod schemas (Transaction, Account, Category) in `src/core/domain/`.
-- [x] `core/config/` constants, limits, thresholds, flags.
-- [x] AI export spec (`docs/exports/AI_EXPORT_SPEC.md`) — canonical markdown format and token policy.
-- [x] Local DB working via `file:./dev.db`; migrations applied via `drizzle-kit migrate`.
-- [x] **F001 — Expenses (data layer + minimal UI)** — Zod dto, service, queries, actions; quick-add form; recent list with delete.
-- [x] **F002 — Accounts** —
-  - Zod inputs in `src/features/accounts/dto.ts`; `AccountWithBalance` shape adds derived balance to the canonical `Account`.
-  - `src/features/accounts/service.ts`: pure `buildAccountRow`, `computeBalance`, `computeBalances` (testable, deterministic).
-  - `src/features/accounts/queries.ts`: `listAccountsWithBalances`, `accountById`, `listAccountsForSelector`, `accountHasTransactions`.
-  - Server actions: `createAccount`, `updateAccount`, `archiveAccount`, `restoreAccount`.
-  - `/accounts` route with RSC list of cards (name, type, currency, derived balance) + add form + archive/restore button.
-  - Nav links between `/` and `/accounts`.
-- [x] **F002-2 — Default seed extended.** `ensureDefaults` now seeds Cash, bKash, Nagad, Primary Bank on first install (idempotent — leaves existing data alone).
-- [x] **F002-3 — Account selector in Quick-add.** Form now shows real accounts, defaults to last-used (via `localStorage`), derives currency from selected account, persists choice across submits.
-- [x] New shadcn primitive: `src/components/ui/select.tsx` — styled native `<select>` (radix Select deferred until a feature actually needs search/virtualization).
+- [x] Documentation system + `CLAUDE.md` established.
+- [x] ADRs 0001–0006 recorded.
+- [x] Drizzle schema in `src/core/db/schema.ts`; Dexie cache schema in `src/core/dexie/db.ts`.
+- [x] Next.js 15 + Tailwind + shadcn primitives + Drizzle + libSQL scaffold runs (dev + build).
+- [x] Domain Zod schemas (Transaction, Account, Category) in `src/core/domain/`; `core/config/` (constants, limits, thresholds, flags); AI export spec in `docs/exports/AI_EXPORT_SPEC.md`.
+- [x] **F001 — Expenses (data layer + minimal UI).**
+- [x] **F002 — Accounts (full slice).**
+- [x] **F003 — Categories.**
+  - Zod inputs in `src/features/categories/dto.ts`.
+  - `service.ts` pure helpers: `buildCategoryRow`, `buildTree`, `flattenTree`, `validateDepth`, `validateNoCycle` (all testable, deterministic).
+  - `queries.ts`: `listCategories`, `listCategoryTree`, `listCategoriesForSelector`, `categoryById`, `categoryHasTransactions`.
+  - Server actions: `createCategory`, `updateCategory`, `archiveCategory`, `restoreCategory`. `updateCategory` runs depth + cycle validation before the DB write.
+  - `/categories` route with RSC tree view + add form + archive/restore.
+- [x] **F003-2 — Default category tree seeded.** `ensureDefaults` plants the full 14-root tree (Food, Transport, Rent, Utilities, Education, Health, Family, Savings, Entertainment, Subscriptions, Debt Payment, Shopping, Income, Other) plus children for each parent on first install. Idempotent — leaves existing categories alone.
+- [x] **F003-3 — Category selector in Quick-add.** Form now lists categories with parents at depth 0 and children indented at depth 1. Last-used category persisted via `localStorage`.
+- [x] **`src/core/lib/errors.ts`** — Burnrate error taxonomy materialized (was previously only in docs). Server actions throw `ValidationError` on depth / cycle violations.
+- [x] **ESLint convention** — underscored unused variables (`^_`) are now allowed across the project, matching the standard JS convention.
 
 ## In Progress
 
@@ -40,33 +37,34 @@ _(none)_
 
 ## Next Recommended Step
 
-**F003 — Categories.** The Quick-add form is pinned to a single seed category ("Other"). F003 replaces the single-category seed with the default tree from `docs/features/003-categories.md` and adds the selector.
+**F004 — Dashboard.** First real analyzer work. Bigger lift than F001–F003 because it introduces the pure analytics pipeline.
 
-1. Read `docs/features/003-categories.md`.
-2. Build `src/features/categories/` slice (dto, service, queries, actions) mirroring the accounts slice.
-3. Update `src/core/db/seed.ts` to replace the single "Other" category with the default tree when no categories exist.
-4. Add `/categories` route (list + add form).
-5. Add category selector to Quick-add (`F003-3`), mirroring how the account selector landed.
-6. Move the hierarchy validation logic (no >2 levels, no cycles) into `service.ts` as pure functions.
+1. Read `docs/features/004-dashboard.md` and `docs/exports/EXPORT_PIPELINE.md` (the analyzer interface).
+2. Build pure metric calculators in `src/core/analytics/metrics/`: `burnRate.ts`, `runway.ts`, `discretionaryRatio.ts`, `savingsRate.ts`. Each takes `Transaction[]` (or `Transaction[] + Account[]`) and a `DateRange`; returns a number or structured result. No I/O, no `Date.now()`, no `Math.random()` — determinism rule.
+3. Build `src/core/analytics/pipelines/dashboardPipeline.ts` that composes the metrics into `DashboardData`.
+4. Build the `features/dashboard/` slice (`dto`, `queries` that load transactions + accounts + categories, then run the pipeline).
+5. Add `/dashboard` route (server-rendered KPI cards + cashflow chart island).
+6. Charts use Recharts behind `next/dynamic` to keep them out of the first-load bundle (BUDGETS.md).
+7. Add Vitest tests for each metric with the fixture data described in `docs/testing/FIXTURES.md`. This is where tests really start mattering.
 
-After F003, all three foundational entities are in place. F004 (Dashboard) follows — first real analyzer work.
+After F004, F005 (Exports) reuses the same analyzer interface inside the export pipeline.
 
 ## Known Issues
 
-- **No edit UI for accounts.** Server action `updateAccount` exists; client form is archive/restore only. Rename/change-type added when there's a real need.
-- **No "delete account" path.** By design — archive preserves history. Spec calls for archive over delete; we are following it.
-- **Multi-currency conversion not implemented.** Each account is single-currency; cross-currency transfers will need an FX field (Phase 3, per spec out-of-scope).
-- **Balance derivation fetches all transaction rows.** Fine at MVP scale (<2000 rows). When `BUDGETS.md` thresholds tighten, move to SQL aggregate (one query with `GROUP BY accountId` + a UNION for transfer credits).
-- **No optimistic update on the list.** Same as F001 — pending Zustand store work in Phase 2.
-- **Transfer kind still not exposed in UI.** Schema supports it. Will land when transfers become useful (probably alongside Phase 2 multi-account flows).
-- **No tests yet.** `computeBalance` is the most-valuable test target now alongside `buildTransactionRow` and money utilities.
-- **No Turso instance provisioned.** Local-only via `file:./dev.db`.
+- **No edit UI for accounts or categories** (server actions exist; UI deferred — `F002-edit-ui`, `F003-edit-ui`).
+- **No icon picker.** Schema supports `icon` (lucide name); UI accepts none yet. Color is a free-form hex input. A curated palette + picker is a Phase 2 polish item.
+- **Drag-to-reorder categories** not implemented (Phase 2 per spec).
+- **Balance derivation fetches all transaction rows** (acceptable at MVP scale; logged for SQL aggregate optimization).
+- **No optimistic update on lists.** Server action → `revalidatePath` is the current path. Real optimistic UI lands with Zustand + the Dexie cache in Phase 2.
+- **Transfer kind still not exposed in UI.**
+- **No tests yet.** `computeBalance`, `buildTree`, `validateDepth`, `validateNoCycle`, `buildTransactionRow`, and money utilities are now the highest-value test targets. F004 will pull tests in alongside the analyzer work.
 
 ## Bundle (current)
 
 ```
-/           2.85 kB feature  ·  141 kB First Load JS
-/accounts   2.48 kB feature  ·  141 kB First Load JS
+/             3.02 kB feature  ·  141 kB First Load JS
+/accounts     2.52 kB feature  ·  141 kB First Load JS
+/categories   2.43 kB feature  ·  141 kB First Load JS
 ```
 
-Shared client chunk dominates First Load. Still ~10 kB over `BUDGETS.md` target (130 kB). Will reclaim when charts (F004) and PDF (F005) go behind dynamic import.
+Shared client chunk stable across routes. Still ~10 kB over the `BUDGETS.md` 130 kB target — will reclaim when Recharts (F004) goes behind `next/dynamic` and PDF (F005) is opt-in.

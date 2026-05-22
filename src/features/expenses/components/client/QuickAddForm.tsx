@@ -19,22 +19,26 @@ const FormSchema = z.object({
     .min(1, 'Required')
     .refine((v) => !Number.isNaN(Number(v)) && Number(v) > 0, 'Must be a positive number'),
   accountId: z.string().min(1, 'Required'),
+  categoryId: z.string().min(1, 'Required'),
   note: z.string().max(500).optional(),
   date: z.string().min(1),
 });
 type FormValues = z.infer<typeof FormSchema>;
 
 const LAST_USED_ACCOUNT_KEY = 'burnrate.lastUsedAccountId';
+const LAST_USED_CATEGORY_KEY = 'burnrate.lastUsedCategoryId';
 
 export type QuickAddAccount = { id: string; name: string; type: string; currency: string };
+export type QuickAddCategory = { id: string; name: string; depth: 0 | 1 };
 
 type Props = {
   accounts: QuickAddAccount[];
-  categoryId: string;
+  categories: QuickAddCategory[];
   defaultAccountId: string;
+  defaultCategoryId: string;
 };
 
-export function QuickAddForm({ accounts, categoryId, defaultAccountId }: Props) {
+export function QuickAddForm({ accounts, categories, defaultAccountId, defaultCategoryId }: Props) {
   const [isPending, startTransition] = useTransition();
   const [status, setStatus] = useState<{ kind: 'idle' } | { kind: 'ok' } | { kind: 'err'; msg: string }>({
     kind: 'idle',
@@ -42,6 +46,7 @@ export function QuickAddForm({ accounts, categoryId, defaultAccountId }: Props) 
 
   const todayLocal = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const categoryIds = useMemo(() => new Set(categories.map((c) => c.id)), [categories]);
 
   const {
     register,
@@ -52,14 +57,24 @@ export function QuickAddForm({ accounts, categoryId, defaultAccountId }: Props) 
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
-    defaultValues: { kind: 'expense', amount: '', accountId: defaultAccountId, note: '', date: todayLocal },
+    defaultValues: {
+      kind: 'expense',
+      amount: '',
+      accountId: defaultAccountId,
+      categoryId: defaultCategoryId,
+      note: '',
+      date: todayLocal,
+    },
   });
 
-  // Restore last-used account on mount (client-only; localStorage isn't available server-side).
+  // Restore last-used account & category on mount.
   useEffect(() => {
-    const last = typeof window !== 'undefined' ? localStorage.getItem(LAST_USED_ACCOUNT_KEY) : null;
-    if (last && accountById.has(last)) setValue('accountId', last);
-  }, [accountById, setValue]);
+    if (typeof window === 'undefined') return;
+    const lastAcct = localStorage.getItem(LAST_USED_ACCOUNT_KEY);
+    if (lastAcct && accountById.has(lastAcct)) setValue('accountId', lastAcct);
+    const lastCat = localStorage.getItem(LAST_USED_CATEGORY_KEY);
+    if (lastCat && categoryIds.has(lastCat)) setValue('categoryId', lastCat);
+  }, [accountById, categoryIds, setValue]);
 
   const accountId = watch('accountId');
   const currency = accountById.get(accountId)?.currency ?? DEFAULT_CURRENCY;
@@ -75,13 +90,23 @@ export function QuickAddForm({ accounts, categoryId, defaultAccountId }: Props) 
           amount: amountMinor,
           currency,
           accountId: values.accountId,
-          categoryId,
+          categoryId: values.categoryId,
           note: values.note?.trim() ? values.note.trim() : null,
           occurredAt,
           timezone: DEFAULT_TIMEZONE,
         });
-        if (typeof window !== 'undefined') localStorage.setItem(LAST_USED_ACCOUNT_KEY, values.accountId);
-        reset({ kind: values.kind, amount: '', accountId: values.accountId, note: '', date: todayLocal });
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(LAST_USED_ACCOUNT_KEY, values.accountId);
+          localStorage.setItem(LAST_USED_CATEGORY_KEY, values.categoryId);
+        }
+        reset({
+          kind: values.kind,
+          amount: '',
+          accountId: values.accountId,
+          categoryId: values.categoryId,
+          note: '',
+          date: todayLocal,
+        });
         setStatus({ kind: 'ok' });
       } catch (e) {
         setStatus({ kind: 'err', msg: e instanceof Error ? e.message : 'Failed to save' });
@@ -93,6 +118,13 @@ export function QuickAddForm({ accounts, categoryId, defaultAccountId }: Props) 
     return (
       <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
         No accounts yet. Add one in <span className="font-medium">Accounts</span> first.
+      </div>
+    );
+  }
+  if (categories.length === 0) {
+    return (
+      <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
+        No categories yet. Add one in <span className="font-medium">Categories</span> first.
       </div>
     );
   }
@@ -133,8 +165,19 @@ export function QuickAddForm({ accounts, categoryId, defaultAccountId }: Props) 
               </option>
             ))}
           </Select>
-          {errors.accountId && <p className="text-xs text-danger">{errors.accountId.message}</p>}
         </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="category">Category</Label>
+        <Select id="category" {...register('categoryId')}>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.depth === 1 ? '    ' : ''}
+              {c.name}
+            </option>
+          ))}
+        </Select>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

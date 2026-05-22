@@ -5,13 +5,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { QuickAddForm } from '@/features/expenses/components/client/QuickAddForm';
 import { RecentTransactions } from '@/features/expenses/components/server/RecentTransactions';
 import { listAccountsForSelector } from '@/features/accounts/queries';
+import { listCategoriesForSelector } from '@/features/categories/queries';
 import { APP_NAME } from '@/core/config/constants';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const { firstAccountId, firstCategoryId } = await ensureDefaults();
-  const accounts = await listAccountsForSelector();
+  const [accounts, categories] = await Promise.all([
+    listAccountsForSelector(),
+    listCategoriesForSelector(),
+  ]);
 
   return (
     <main className="container mx-auto max-w-2xl px-6 py-10">
@@ -21,12 +25,16 @@ export default async function HomePage() {
         <Link href="/accounts" className="text-muted-foreground hover:text-foreground">
           Accounts
         </Link>
+        <span className="text-muted-foreground">/</span>
+        <Link href="/categories" className="text-muted-foreground hover:text-foreground">
+          Categories
+        </Link>
       </nav>
 
       <header className="mb-8 space-y-1">
         <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME} · v0.1.0</p>
         <h1 className="font-display text-foreground">Quick add</h1>
-        <p className="text-sm text-muted-foreground">Log an expense or income. Categories land next.</p>
+        <p className="text-sm text-muted-foreground">Log an expense or income. Dashboard lands next.</p>
       </header>
 
       <Card className="mb-8">
@@ -34,7 +42,12 @@ export default async function HomePage() {
           <CardTitle>New transaction</CardTitle>
         </CardHeader>
         <CardContent>
-          <QuickAddForm accounts={accounts} categoryId={firstCategoryId} defaultAccountId={firstAccountId} />
+          <QuickAddForm
+            accounts={accounts}
+            categories={categories.map((c) => ({ id: c.id, name: c.name, depth: c.depth }))}
+            defaultAccountId={firstAccountId}
+            defaultCategoryId={firstCategoryId}
+          />
         </CardContent>
       </Card>
 
