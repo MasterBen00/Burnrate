@@ -1,0 +1,3 @@
+# Prompt templates land here as markdown files with frontmatter.
+# See docs/exports/PROMPT_TEMPLATES.md for the format.
+# Planned MVP templates: general-analysis.md, anomaly-focus.md, savings-focus.md, survival-focus.md.

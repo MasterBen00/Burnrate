@@ -1,0 +1,5 @@
+# Pure analyzer functions. Type: (input, config) => result.
+# MVP analyzers: MetricsAnalyzer, CategoryAnalyzer, TopTransactionsAnalyzer, CashflowAnalyzer.
+# Phase 2: RecurringDetector, AnomalyDetector, WasteHeuristic, VolatilityAnalyzer, ConcentrationAnalyzer.
+# Phase 3: BehavioralAnalyzer, RunwayForecast.
+# Rule: no I/O, no Date.now(), no Math.random(). Determinism is enforced by snapshot tests.

@@ -1,0 +1,3 @@
+# Individual metric calculators. Pure functions over Transaction[].
+# MVP: burn-rate.ts, runway.ts, discretionary-ratio.ts, savings-rate.ts.
+# Each is a single-purpose function with a tested edge case set.

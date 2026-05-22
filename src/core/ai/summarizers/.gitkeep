@@ -1,0 +1,6 @@
+# Entity → compact text summarizers.
+# Example signatures:
+#   summarizeAccount(account, balance) → string
+#   summarizeCategory(category, total, percent) → string
+#   summarizePeriod(range, transactions) → string
+# See docs/exports/EXPORT_PIPELINE.md.

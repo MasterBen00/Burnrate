@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-base: 0 0% 99%;
+    --bg-elev-1: 220 14% 96%;
+    --bg-elev-2: 220 14% 92%;
+    --fg: 220 14% 12%;
+    --fg-muted: 220 10% 40%;
+    --border: 220 14% 88%;
+
+    --accent: 160 84% 39%;
+    --accent-fg: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --danger: 0 72% 51%;
+    --positive: 160 84% 39%;
+    --negative: 0 72% 51%;
+
+    --chart-1: 160 84% 39%;
+    --chart-2: 217 91% 60%;
+    --chart-3: 38 92% 50%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 220 14% 50%;
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, monospace;
+  }
+
+  .dark {
+    --bg-base: 220 14% 8%;
+    --bg-elev-1: 220 14% 11%;
+    --bg-elev-2: 220 14% 14%;
+    --fg: 220 14% 96%;
+    --fg-muted: 220 10% 65%;
+    --border: 220 14% 18%;
+
+    --accent: 160 70% 45%;
+    --accent-fg: 220 14% 8%;
+    --warning: 38 92% 60%;
+    --danger: 0 72% 60%;
+    --positive: 160 70% 45%;
+    --negative: 0 72% 60%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  /* Tabular numbers wherever they help */
+  table, .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

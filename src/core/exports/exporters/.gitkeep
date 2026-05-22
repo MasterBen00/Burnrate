@@ -1,0 +1,7 @@
+# Pipeline orchestrators. Each one:
+#   1. Loads transactions/accounts/categories (the only I/O stage)
+#   2. Runs analyzers in parallel
+#   3. Picks a prompt template via prompt-builder
+#   4. Hands off to formatter
+#   5. Returns an ExportArtifact
+# MVP: RangeExporter. Phase 2: CategoryExporter, AccountExporter.

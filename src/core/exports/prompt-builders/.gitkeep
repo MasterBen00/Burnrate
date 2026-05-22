@@ -1,0 +1,2 @@
+# Composes analyzer output + ai/prompts templates into the final prompt body.
+# See docs/exports/EXPORT_PIPELINE.md and docs/exports/PROMPT_TEMPLATES.md.

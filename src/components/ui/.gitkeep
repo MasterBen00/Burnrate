@@ -1,0 +1,5 @@
+# shadcn/ui primitives go here.
+# Install via: pnpm dlx shadcn@latest add <component>
+# Initial set planned: button, input, label, select, dialog, sheet, popover, tabs, card, table,
+#                      dropdown-menu, toast, tooltip, skeleton, separator, badge.
+# See docs/ui/DESIGN_SYSTEM.md.

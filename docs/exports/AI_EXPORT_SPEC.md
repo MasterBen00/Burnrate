@@ -1,0 +1,240 @@
+# AI Export Spec — Canonical Format
+
+**This is the most important spec in the project.** It defines the LLM-facing contract: what the model sees, in what order, with what density. The architecture exists to serve this output.
+
+`schemaVersion: 1.0.0` — bump on breaking changes to section order, field names, or row formats.
+
+---
+
+## Design principles
+
+1. **TL;DR before everything.** The LLM keys off the opening paragraph; if it's there and accurate, the rest is supporting evidence. If it's missing or wrong, the model gets confused.
+2. **Headline metrics second.** Concrete numbers in a table give the model anchors.
+3. **Structure over prose.** Tables, lists, and labeled sections. LLMs parse these reliably; freeform paragraphs cost tokens for less value.
+4. **Tokens are precious.** Compact formats. Pipe-delimited rows over JSON inside markdown. No decorative text.
+5. **Determinism.** Same inputs → byte-equal output.
+6. **Self-describing.** A model with no prior knowledge of Burnrate should understand the export from its own contents.
+
+---
+
+## Canonical Markdown structure
+
+```markdown
+# Burnrate Export · {range_label} · {generated_at}
+
+> **Schema:** 1.0.0  ·  **Currency:** BDT  ·  **Timezone:** Asia/Dhaka  ·  **Transactions:** 142  ·  **Token estimate:** ~3,400
+
+## 1. TL;DR
+
+{1-3 sentences plain English. Includes: net cashflow direction (positive/negative), monthly burn vs prior period, runway status (healthy / concerning / critical), one notable behavioral observation if available.}
+
+## 2. Headline Metrics
+
+| Metric | This Period | Prior Period | Δ |
+|---|---|---|---|
+| Daily burn (avg) | ৳1,420 | ৳1,180 | +20% |
+| Monthly burn | ৳42,600 | ৳35,400 | +20% |
+| Runway (months) | 4.2 | 5.1 | -18% |
+| Savings rate | -8% | 4% | -12pp |
+| Discretionary % | 38% | 31% | +7pp |
+| Mandatory % | 62% | 69% | -7pp |
+| Recurring % of spend | 41% | 39% | +2pp |
+
+## 3. Accounts Snapshot
+
+| Account | Type | Balance | Δ this period |
+|---|---|---|---|
+| Cash | cash | ৳3,200 | -৳1,800 |
+| bKash | bkash | ৳12,400 | -৳2,100 |
+| City Bank | bank | ৳165,000 | +৳22,000 |
+
+## 4. Category Breakdown (top 10)
+
+| Category | Spend | % | Nature |
+|---|---|---|---|
+| Rent | ৳28,000 | 31% | mandatory |
+| Groceries | ৳11,200 | 12% | mandatory |
+| Dining Out | ৳8,400 | 9% | discretionary |
+| ... | | | |
+
+## 5. Top 10 Transactions
+
+| Date | Amount | Category | Account | Note |
+|---|---|---|---|---|
+| 2026-05-18 | ৳28,000 | Rent | City Bank | May rent |
+| 2026-05-22 | ৳4,200 | Dining Out | bKash | Iftar with family |
+| ... | | | | |
+
+## 6. Cashflow Timeline (weekly)
+
+```
+Week        In      Out     Net     Cumulative
+2026-W17    8000   12200   -4200    -4200
+2026-W18    0      18400  -18400   -22600
+2026-W19   45000   11200  +33800   +11200
+2026-W20    0       9800   -9800    +1400
+```
+
+ASCII sparkline (daily net):
+
+```
+day:  21 22 23 24 25 26 27 28 29 30  1  2  3  ...
+flow:  ▁  ▂  ▁  ▁  █  ▂  ▁  ▁  ▁  ▆  ▁  ▁  ▂  ...
+```
+
+## 7. Recurring Detected (Phase 2)
+
+Once recurring detection ships:
+
+| Label | Cadence | Amount | Monthly equivalent |
+|---|---|---|---|
+| Netflix | monthly | ৳560 | ৳560 |
+| Rent | monthly | ৳28,000 | ৳28,000 |
+
+## 8. Anomalies (Phase 2)
+
+Transactions ≥2σ above their category's 90-day rolling mean.
+
+| Date | Amount | Category | z-score | Context |
+|---|---|---|---|---|
+| 2026-05-22 | ৳4,200 | Dining Out | 3.1 | mean ৳850, 90-day |
+
+## 9. Behavioral Signals (Phase 3)
+
+Bulleted observations:
+
+- 73% of Dining Out transactions occur after 21:00.
+- Average daily spend rises 38% on the 2 days following a salary credit.
+
+## 10. Raw Transactions (paged or omitted per token budget)
+
+Pipe-delimited, header row included:
+
+```
+date|time|amount|currency|kind|category|account|note
+2026-05-22|14:32|4200|BDT|expense|Dining Out|bKash|Iftar with family
+2026-05-22|09:10|180|BDT|expense|Coffee|Cash|
+...
+```
+
+## 11. Pre-built Prompts
+
+Three to five ready-to-paste questions tailored to this export's findings.
+
+> **Prompt A — General analysis**
+> You are a calm, practical personal-finance coach. Read the Burnrate export above and tell me: ...
+
+> **Prompt B — Survival focus**
+> Given my current runway of 4.2 months and a 20% MoM increase in burn, what concrete cuts would extend my runway to 6 months without touching mandatory spend?
+
+> **Prompt C — Behavioral focus**
+> Identify one to three behavioral patterns in my spending that, if changed, would meaningfully reduce my discretionary spend without making my life worse.
+```
+
+---
+
+## JSON export schema
+
+```ts
+{
+  schemaVersion: '1.0.0',
+  generatedAt: ISOString,
+  range: { start: ISOString, end: ISOString, label: string },
+  metadata: {
+    currency: 'BDT',
+    timezone: 'Asia/Dhaka',
+    transactionCount: number,
+    tokenEstimate: number,
+  },
+  metrics: {
+    dailyBurn: number,
+    monthlyBurn: number,
+    runwayMonths: number | null,
+    savingsRate: number,
+    discretionaryRatio: number,
+    mandatoryRatio: number,
+    recurringRatio: number,
+    priorPeriod: { /* same shape */ } | null
+  },
+  accounts: [
+    { id, name, type, balance, deltaThisPeriod }
+  ],
+  categories: [
+    { id, name, nature, parentId, total, percentOfSpend }
+  ],
+  topTransactions: Transaction[],   // 10 max
+  cashflow: { unit: 'day'|'week'|'month', points: { date, in, out, net, cumulative }[] },
+  recurring: RecurringMatch[],       // Phase 2 onwards
+  anomalies: AnomalyDetection[],     // Phase 2 onwards
+  behavioral: BehavioralSignal[],    // Phase 3 onwards
+  transactions: Transaction[],       // raw; deterministic order: occurredAt ASC, id ASC
+  prompts: PromptSnippet[],
+}
+```
+
+Field order in serialization is **deterministic** — keys appear in the order declared above. This matters because byte-equal output across runs is part of the determinism rule.
+
+---
+
+## Token budgets (per target model)
+
+Defined in `core/config/limits.ts`:
+
+```ts
+tokenBudgets = {
+  'claude-sonnet':   { soft: 60_000,  hard: 180_000 },
+  'claude-opus-1m':  { soft: 200_000, hard: 900_000 },
+  'gpt-4o':          { soft: 40_000,  hard: 110_000 },
+  'gemini-1.5':      { soft: 200_000, hard: 900_000 },
+  'generic':         { soft: 30_000,  hard: 90_000  },
+}
+```
+
+**Soft limit:** start collapsing sections per the order in `EXPORT_PIPELINE.md`.
+**Hard limit:** if still over, switch to chunked output.
+
+Token estimate algorithm (cheap, deterministic):
+
+```
+estimate = ceil(content.length / 4)
+```
+
+Real tokenization is the model's job. The estimate is conservative.
+
+---
+
+## Chunking strategy
+
+When chunked:
+
+- Default chunk unit: calendar month.
+- Every chunk includes the "Global Summary" (sections 1 + 2 + 3 of the full export) at the top, with a clear `> This is chunk N of M for the range Y` marker.
+- The raw transactions in each chunk are only for that chunk's window.
+- Each chunk individually meets the soft budget.
+
+---
+
+## Anomaly summary format (Phase 2)
+
+```
+- 2026-05-22 ৳4,200 Dining Out (z=3.1, vs ৳850 mean over 90 days, n=24)
+- 2026-05-19 ৳12,500 Shopping (z=2.7, vs ৳3,200 mean over 90 days, n=18)
+```
+
+Compact, parseable, includes the statistical justification so the LLM can sanity-check our flagging.
+
+---
+
+## Financial storytelling structure
+
+The export must produce, for the LLM to grasp easily:
+
+1. **Where the money goes** — categories.
+2. **How fast** — burn.
+3. **How long it lasts** — runway.
+4. **What changed** — vs prior period.
+5. **What's unusual** — anomalies.
+6. **What's habitual** — recurring + behavior.
+7. **What to focus on** — pre-built prompts.
+
+This narrative arc is why the section order is fixed.

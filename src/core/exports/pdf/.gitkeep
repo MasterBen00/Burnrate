@@ -1,0 +1,2 @@
+# React PDF document(s). Phase 2.
+# Lazy-loaded only when the user requests a PDF export, to keep the main bundle lean.

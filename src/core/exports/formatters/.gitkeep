@@ -1,0 +1,3 @@
+# Output writers: markdown.ts, json.ts, csv.ts (Phase 2), pdf.tsx (Phase 2).
+# Markdown formatter implements docs/exports/AI_EXPORT_SPEC.md and MARKDOWN_FORMAT.md.
+# JSON formatter implements docs/exports/JSON_SCHEMA.md (deterministic key order).

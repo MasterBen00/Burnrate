@@ -1,0 +1,3 @@
+# Composable metric pipelines. Each pipeline calls multiple metrics and returns a typed result.
+# MVP: dashboardPipeline, exportMetricsPipeline.
+# Pipelines guarantee consistency between dashboard view and exports (see ADR-0005's consequences).
