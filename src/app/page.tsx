@@ -22,6 +22,10 @@ export default async function HomePage() {
       <nav className="mb-6 flex items-center gap-4 text-sm">
         <span className="font-medium">Home</span>
         <span className="text-muted-foreground">/</span>
+        <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
+          Dashboard
+        </Link>
+        <span className="text-muted-foreground">/</span>
         <Link href="/accounts" className="text-muted-foreground hover:text-foreground">
           Accounts
         </Link>

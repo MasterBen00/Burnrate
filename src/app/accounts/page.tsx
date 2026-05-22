@@ -15,6 +15,10 @@ export default function AccountsPage() {
           ← Home
         </Link>
         <span className="text-muted-foreground">/</span>
+        <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
+          Dashboard
+        </Link>
+        <span className="text-muted-foreground">/</span>
         <span className="font-medium">Accounts</span>
         <span className="text-muted-foreground">/</span>
         <Link href="/categories" className="text-muted-foreground hover:text-foreground">

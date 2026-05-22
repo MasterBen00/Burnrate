@@ -19,6 +19,10 @@ export default async function CategoriesPage() {
           ← Home
         </Link>
         <span className="text-muted-foreground">/</span>
+        <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
+          Dashboard
+        </Link>
+        <span className="text-muted-foreground">/</span>
         <Link href="/accounts" className="text-muted-foreground hover:text-foreground">
           Accounts
         </Link>

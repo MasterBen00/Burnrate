@@ -5,7 +5,13 @@
  * once needed. MVP gets away with native Date for the simple cases below.
  */
 
-export type DateRange = { start: string; end: string };
+import { z } from 'zod';
+
+export const DateRangeSchema = z.object({
+  start: z.string().datetime({ offset: true }),
+  end: z.string().datetime({ offset: true }),
+});
+export type DateRange = z.infer<typeof DateRangeSchema>;
 
 export function nowIso(): string {
   return new Date().toISOString();

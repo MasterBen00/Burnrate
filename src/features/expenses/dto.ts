@@ -46,12 +46,7 @@ export const TransactionFiltersSchema = z.object({
 });
 export type TransactionFilters = z.infer<typeof TransactionFiltersSchema>;
 
-export const DateRangeSchema = z.object({
-  start: z.string().datetime({ offset: true }),
-  end: z.string().datetime({ offset: true }),
-});
-export type DateRange = z.infer<typeof DateRangeSchema>;
-
 // Re-export for convenience.
 export { TransactionSchema };
 export type { Transaction } from '@/core/domain/transaction';
+export { DateRangeSchema, type DateRange } from '@/core/lib/dates';
