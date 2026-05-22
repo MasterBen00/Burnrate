@@ -3,6 +3,10 @@ module.exports = {
   extends: ['next/core-web-vitals', 'next/typescript'],
   rules: {
     '@typescript-eslint/consistent-type-imports': 'error',
+    '@typescript-eslint/no-unused-vars': [
+      'warn',
+      { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+    ],
   },
   overrides: [
     {
