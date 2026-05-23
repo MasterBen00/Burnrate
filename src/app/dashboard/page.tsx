@@ -19,6 +19,7 @@ import { DEFAULT_PERIOD, PeriodPresetSchema } from '@/features/dashboard/dto';
 import { APP_NAME, DEFAULT_CURRENCY } from '@/core/config/constants';
 import { endOfDayIso, startOfDayIso } from '@/core/lib/dates';
 import { requireUser } from '@/core/auth/session';
+import { BudgetEnvelopes } from '@/features/budgets/components/server/BudgetEnvelopes';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,6 +84,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
       <section className="mb-8">
         <MetricsCards metrics={data.metrics} currency={currency} cashflow={data.cashflow.points} />
+      </section>
+
+      <section className="mb-6">
+        <BudgetEnvelopes userId={user.id} />
       </section>
 
       <section className="mb-6">

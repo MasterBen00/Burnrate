@@ -277,6 +277,24 @@ export const installments = sqliteTable(
   }),
 );
 
+export const budgets = sqliteTable(
+  'budgets',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    categoryId: text('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
+    amount: integer('amount').notNull(),
+    currency: text('currency').notNull(),
+    period: text('period', { enum: ['monthly'] }).notNull().default('monthly'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => ({
+    userCategoryIdx: index('budgets_user_category_idx').on(t.userId, t.categoryId),
+    userCategoryPeriodUnique: uniqueIndex('budgets_user_category_period_unique').on(t.userId, t.categoryId, t.period),
+  }),
+);
+
 export const subscriptions = sqliteTable(
   'subscriptions',
   {

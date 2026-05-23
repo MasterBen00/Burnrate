@@ -23,6 +23,9 @@ import {
 import { NatureBadge } from '@/features/categories/components/NatureBadge';
 import type { RootCategoryOption } from './AddCategoryForm';
 import { CategoryIcon } from './CategoryIcon';
+import { CategoryBudgetButton } from '@/features/budgets/components/client/CategoryBudgetButton';
+
+export type CategoryBudgetSummary = { amount: number; currency: string };
 
 type Status = { kind: 'idle' } | { kind: 'ok'; msg: string } | { kind: 'err'; msg: string };
 
@@ -30,11 +33,16 @@ export function CategoryCard({
   category,
   rootOptions,
   depth = 0,
+  budgetByCategoryId,
+  defaultCurrency,
 }: {
   category: CategoryNode;
   rootOptions: RootCategoryOption[];
   depth?: 0 | 1;
+  budgetByCategoryId: Record<string, CategoryBudgetSummary | undefined>;
+  defaultCurrency: string;
 }) {
+  const currentBudget = budgetByCategoryId[category.id];
   const nameId = useId();
   const parentId = useId();
   const natureId = useId();
@@ -171,6 +179,17 @@ export function CategoryCard({
           </Button>
         </div>
       </div>
+
+      {!archived && !isEditing ? (
+        <div className={`px-4 pb-3 ${depth === 1 ? 'pl-10' : ''}`}>
+          <CategoryBudgetButton
+            categoryId={category.id}
+            currentAmount={currentBudget?.amount ?? null}
+            currentCurrency={currentBudget?.currency ?? null}
+            defaultCurrency={defaultCurrency}
+          />
+        </div>
+      ) : null}
 
       {isEditing && (
         <form onSubmit={handleSubmit(onSubmit)} className={`mx-4 mb-3 rounded-md border border-border bg-bg-elev-1 p-3 ${depth === 1 ? 'ml-10' : ''}`}>
@@ -309,7 +328,14 @@ export function CategoryCard({
       {depth === 0 && category.children.length > 0 && (
         <ul className="border-t border-border">
           {category.children.map((child) => (
-            <CategoryCard key={child.id} category={child} rootOptions={rootOptions} depth={1} />
+            <CategoryCard
+              key={child.id}
+              category={child}
+              rootOptions={rootOptions}
+              depth={1}
+              budgetByCategoryId={budgetByCategoryId}
+              defaultCurrency={defaultCurrency}
+            />
           ))}
         </ul>
       )}

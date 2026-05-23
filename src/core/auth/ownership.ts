@@ -2,10 +2,10 @@ import 'server-only';
 
 import { eq } from 'drizzle-orm';
 import { db } from '@/core/db/client';
-import { accounts, categories, recurringRules, subscriptions, transactions } from '@/core/db/schema';
+import { accounts, budgets, categories, recurringRules, subscriptions, transactions } from '@/core/db/schema';
 import { NotFoundError } from '@/core/lib/errors';
 
-type OwnedTable = 'account' | 'category' | 'transaction' | 'recurringRule' | 'subscription';
+type OwnedTable = 'account' | 'category' | 'transaction' | 'recurringRule' | 'subscription' | 'budget';
 
 const tables = {
   account: accounts,
@@ -13,6 +13,7 @@ const tables = {
   transaction: transactions,
   recurringRule: recurringRules,
   subscription: subscriptions,
+  budget: budgets,
 } as const;
 
 export async function assertOwnership(userId: string, tableName: OwnedTable, id: string): Promise<void> {
