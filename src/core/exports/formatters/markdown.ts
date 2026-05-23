@@ -52,7 +52,7 @@ export function formatMarkdown(bundle: AnalysisBundle, options: MarkdownOptions)
     { num: 5, build: () => section5TopTransactions(bundle) },
     { num: 6, build: () => section6Cashflow(bundle) },
     { num: 7, build: () => section7Recurring(bundle) },
-    { num: 8, build: () => section8Anomalies() },
+    { num: 8, build: () => section8Anomalies(bundle) },
     { num: 9, build: () => section9Behavioral() },
     { num: 10, build: () => section10RawTransactions(bundle) },
     { num: 11, build: () => section11Prompts(bundle, opts.intent) },
@@ -270,8 +270,25 @@ function section7Recurring(bundle: AnalysisBundle): string {
     `> ${activeCount} active rule(s) · ${formatMoneyExport(monthlyExpected, bundle.meta.currency)} / month expected · ${formatMoneyExport(actual, bundle.meta.currency)} actual this period (${formatDelta(variance, bundle.meta.currency)}).`,
   ].join('\n');
 }
-function section8Anomalies(): string {
-  return '## 8. Anomalies\n\n_No findings in this period._ _(MVP — anomaly detection ships Phase 2.)_';
+function section8Anomalies(bundle: AnalysisBundle): string {
+  if (bundle.anomalies.length === 0) {
+    return '## 8. Anomalies\n\n_No anomalies detected._';
+  }
+  const rows = bundle.anomalies.map((a) => {
+    const dateOnly = formatDateOnly(a.date);
+    const amt = formatMoneyExport(a.amount, a.currency);
+    const cat = a.category ?? 'uncategorized';
+    const note = a.note ? a.note.replace(/\|/g, '/') : '—';
+    const tag = a.reason === 'spike' ? 'spike' : 'unfamiliar';
+    return `| ${dateOnly} | ${tag} | ${amt} | ${cat} | ${note} | ${a.detail} |`;
+  });
+  return [
+    '## 8. Anomalies',
+    '',
+    '| Date | Type | Amount | Category | Note | Detail |',
+    '|---|---|---:|---|---|---|',
+    ...rows,
+  ].join('\n');
 }
 function section9Behavioral(): string {
   return '## 9. Behavioral Signals\n\n_No findings in this period._ _(MVP — behavioral analyzers ship Phase 3.)_';

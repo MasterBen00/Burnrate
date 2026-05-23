@@ -93,7 +93,16 @@ export function formatJson(bundle: AnalysisBundle, options: JsonOptions): { cont
       variance: r.variance,
       pausedAt: r.pausedAt,
     })),
-    anomalies: [], // Phase 2
+    anomalies: bundle.anomalies.map((a) => ({
+      transactionId: a.transactionId,
+      date: a.date,
+      amount: a.amount,
+      currency: a.currency,
+      category: a.category,
+      note: a.note,
+      reason: a.reason,
+      detail: a.detail,
+    })),
     behavioral: [], // Phase 3
     transactions: bundle.rawTransactions.map(stripTransaction),
     prompts: buildPrompts(bundle, options.intent).map((p) => ({

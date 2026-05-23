@@ -10,6 +10,7 @@ import {
 } from '@/core/analytics/pipelines/dashboardPipeline';
 import { computeBalance } from '@/core/analytics/metrics/balance';
 import { computeRecurringMatches, type RecurringMatch } from '@/core/exports/analyzers/recurring';
+import { computeAnomalies, type Anomaly } from '@/core/exports/analyzers/anomaly';
 
 const SPENDING_KINDS = new Set([
   'expense',
@@ -40,6 +41,7 @@ export type AnalysisBundle = {
   prior: DashboardData | null;
   accountsSnapshot: AccountSnapshot[];
   recurring: RecurringMatch[];
+  anomalies: Anomaly[];
   rawTransactions: Transaction[]; // sorted (occurredAt ASC, id ASC) restricted to range
   meta: {
     currency: string;
@@ -131,6 +133,7 @@ export function buildAnalysisBundle(input: BuildBundleInput): AnalysisBundle {
     transactions,
     range,
   });
+  const anomalies = computeAnomalies({ transactions, categories, range });
 
   return {
     range,
@@ -139,6 +142,7 @@ export function buildAnalysisBundle(input: BuildBundleInput): AnalysisBundle {
     prior,
     accountsSnapshot,
     recurring,
+    anomalies,
     rawTransactions,
     meta: {
       currency,
