@@ -5,11 +5,13 @@ import { AddCategoryForm } from '@/features/categories/components/client/AddCate
 import { listCategories } from '@/features/categories/queries';
 import { APP_NAME } from '@/core/config/constants';
 import { NavBar } from '@/app/_components/NavBar';
+import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CategoriesPage() {
-  const all = await listCategories(false);
+  const user = await requireUser();
+  const all = await listCategories(user.id, false);
   const roots = all.filter((c) => c.parentId === null).map((c) => ({ id: c.id, name: c.name }));
 
   return (
@@ -37,7 +39,7 @@ export default async function CategoriesPage() {
         <section className="space-y-3">
           <h2 className="text-base font-semibold">Your categories</h2>
           <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
-            <CategoryTree />
+            <CategoryTree userId={user.id} />
           </Suspense>
         </section>
       </div>

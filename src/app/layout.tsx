@@ -12,6 +12,8 @@ import { dumpAccounts } from '@/features/accounts/sync-actions';
 import { dumpCategories } from '@/features/categories/sync-actions';
 import { dumpRecurringRules } from '@/features/recurring/sync-actions';
 import { applyOutboxCreate, updateTransaction, deleteTransaction } from '@/features/expenses/actions';
+import { currentUser } from '@/core/auth/session';
+import { Footer } from './_components/Footer';
 
 const fontSans = Inter({
   subsets: ['latin'],
@@ -54,7 +56,9 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await currentUser().catch(() => null);
+
   return (
     <html lang="en" className={`${fontSans.variable} ${fontMono.variable}`} suppressHydrationWarning>
       <head>
@@ -64,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <ThemeSync />
         <SyncProvider
+          userId={user?.id ?? null}
           dumpTransactions={dumpTransactions}
           dumpAccounts={dumpAccounts}
           dumpCategories={dumpCategories}
@@ -76,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <OutboxBadge />
         {children}
+        <Footer />
       </body>
     </html>
   );

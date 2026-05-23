@@ -4,9 +4,26 @@ Move items between sections as state changes. Newest at the top within each sect
 
 ---
 
-## Backlog (post-deploy - pick from real-world usage)
+## Backlog (F008 multi-user/auth is next)
 
-- [ ] **🧪 NEXT: One week of real-use, then triage** — log transactions daily through ~2026-05-31; watch Vercel logs for errors; file anything noisy under `CURRENT_STATE.md > Known Issues`. Reorder this backlog from what actually friction-blocks first, not a-priori.
+- [ ] **NEXT: F008 deploy/invite verification** - configure real production auth env vars, verify Resend sender/domain, run Turso backup/restore on staging, deploy, and complete maintainer + trusted invitee smoke for signup, isolation, account export, and weekly digest.
+- [ ] **F008 strict DB ownership constraints** - after production backfill is verified, rebuild user-data tables so `user_id` is physically `NOT NULL` in SQLite/libSQL instead of enforced by app schema/backfill discipline.
+- [x] **F008 Phase 1 - auth foundation** - read `docs/features/008-multi-user.md` and `docs/decisions/adr/0009-better-auth-multi-user.md`; install/configure Better Auth + Resend; create auth tables; seed maintainer admin user; add `/login`, `/signup` redirect, `/api/auth/*`, `requireUser()`, and middleware route gating. Preserve current single-user behavior after login.
+  - [x] **F008-01 - Dependency and env scaffold**
+  - [x] **F008-02 - Auth database schema**
+  - [x] **F008-03 - Founder/admin seed path**
+  - [x] **F008-04 - Better Auth server/client wiring**
+  - [x] **F008-05 - Session helpers**
+  - [x] **F008-06 - Login and signup surfaces**
+  - [x] **F008-07 - Route gating middleware**
+  - [x] **F008-08 - App shell session awareness**
+  - [x] **F008-09 - Phase 1 verification**
+- [x] **F008 Phase 2 - data isolation** - add `userId` columns + backfill maintainer data + composite indexes; update domain Zod schemas; scope every query/action by session-derived userId; add ownership checks; namespace Dexie per user; test cross-user isolation.
+- [x] **F008 Phase 3 - public account/legal surfaces** - `/account`, download all my data, sign out everywhere, delete account cascade, footer links, `/legal/privacy`, `/legal/terms`, Settings privacy copy update.
+- [x] **F008 Phase 4 - admin** - `/admin` role-gated dashboard with user counts, last activity, row counts, revoke sessions, promote/demote role; no "view user data" capability.
+- [x] **F008 Phase 5 - hardening** - verified Resend sender, magic-link rate limits, log audit for user-data leakage, backup/restore drill, maintainer + trusted invitee smoke test.
+
+- [ ] **Parallel: one week of real-use, then triage** - log transactions daily through ~2026-05-31; watch Vercel logs for errors; file anything noisy under `CURRENT_STATE.md > Known Issues`. This is background observation while F008 is active, not the next build step.
 - [ ] **Weekly digest smoke test** — at end of week one, generate `weekly-digest` (or full Markdown export) for the period, paste into Claude/ChatGPT, verify the analysis is genuinely useful in one shot. This is the marquee criterion 2 acceptance test.
 - [ ] **Refresh bundle figures** — copy `/route firstLoadJs` numbers from a Vercel deploy log into `CURRENT_STATE.md > Bundle (current)`. Numbers there are pre-Session 19.
 - [ ] **F005-chunking** - When token estimate exceeds the hard limit even after collapse, return `ExportArtifact[]` with a shared Global Summary per chunk.

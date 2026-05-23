@@ -32,7 +32,7 @@ beforeEach(() => {
 
 describe('enqueueCreate', () => {
   it('puts the transaction into Dexie with syncStatus pending', async () => {
-    const tx = await enqueueCreate(baseInput);
+    const tx = await enqueueCreate(baseInput, 'user-1');
     expect(db.transactions.put).toHaveBeenCalledWith(
       expect.objectContaining({ syncStatus: 'pending', id: 'test-uuid-001' })
     );
@@ -41,14 +41,14 @@ describe('enqueueCreate', () => {
   });
 
   it('adds a create outbox row', async () => {
-    await enqueueCreate(baseInput);
+    await enqueueCreate(baseInput, 'user-1');
     expect(db.outbox.add).toHaveBeenCalledWith(
       expect.objectContaining({ op: 'create', entity: 'transaction', status: 'pending', attempts: 0 })
     );
   });
 
   it('stores the full transaction as outbox payload', async () => {
-    await enqueueCreate(baseInput);
+    await enqueueCreate(baseInput, 'user-1');
     const call = vi.mocked(db.outbox.add).mock.calls[0]?.[0];
     expect((call as OutboxRow).payload).toMatchObject({ id: 'test-uuid-001', kind: 'expense' });
   });

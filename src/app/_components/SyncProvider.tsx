@@ -8,6 +8,7 @@ import type { Category } from '@/core/domain/category';
 import type { RecurringRule } from '@/core/domain/recurringRule';
 
 type Props = {
+  userId: string | null;
   dumpTransactions: () => Promise<Transaction[]>;
   dumpAccounts: () => Promise<Account[]>;
   dumpCategories: () => Promise<Category[]>;
@@ -15,19 +16,21 @@ type Props = {
 };
 
 export function SyncProvider({
+  userId,
   dumpTransactions,
   dumpAccounts,
   dumpCategories,
   dumpRecurringRules,
 }: Props) {
   useEffect(() => {
-    syncAll({
+    if (!userId) return;
+    syncAll(userId, {
       transactions: dumpTransactions,
       accounts: dumpAccounts,
       categories: dumpCategories,
       recurringRules: dumpRecurringRules,
     }).catch(console.error);
-  }, [dumpTransactions, dumpAccounts, dumpCategories, dumpRecurringRules]);
+  }, [userId, dumpTransactions, dumpAccounts, dumpCategories, dumpRecurringRules]);
 
   return null;
 }

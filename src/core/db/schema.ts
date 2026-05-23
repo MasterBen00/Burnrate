@@ -1,4 +1,83 @@
-import { sqliteTable, text, integer, primaryKey, index } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, primaryKey, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+
+// ---------- auth ----------
+
+export const users = sqliteTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+    name: text('name'),
+    image: text('image'),
+    role: text('role', { enum: ['user', 'admin'] }).notNull().default('user'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => ({
+    emailIdx: uniqueIndex('users_email_unique').on(t.email),
+    roleIdx: index('users_role_idx').on(t.role),
+  }),
+);
+
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+    token: text('token').notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => ({
+    userIdx: index('sessions_user_id_idx').on(t.userId),
+    tokenIdx: uniqueIndex('sessions_token_unique').on(t.token),
+    expiresAtIdx: index('sessions_expires_at_idx').on(t.expiresAt),
+  }),
+);
+
+export const authAccounts = sqliteTable(
+  'auth_accounts',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    providerId: text('provider_id').notNull(),
+    accountId: text('account_id').notNull(),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: integer('access_token_expires_at', { mode: 'timestamp' }),
+    refreshTokenExpiresAt: integer('refresh_token_expires_at', { mode: 'timestamp' }),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => ({
+    userIdx: index('auth_accounts_user_id_idx').on(t.userId),
+    providerAccountIdx: uniqueIndex('auth_accounts_provider_account_unique').on(t.providerId, t.accountId),
+  }),
+);
+
+export const verifications = sqliteTable(
+  'verifications',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => ({
+    identifierIdx: index('verifications_identifier_idx').on(t.identifier),
+    valueIdx: uniqueIndex('verifications_value_unique').on(t.value),
+    expiresAtIdx: index('verifications_expires_at_idx').on(t.expiresAt),
+  }),
+);
 
 // ---------- accounts ----------
 
@@ -6,6 +85,7 @@ export const accounts = sqliteTable(
   'accounts',
   {
     id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     type: text('type', { enum: ['cash', 'bank', 'card', 'savings', 'emergency', 'bkash', 'nagad', 'digital_wallet'] }).notNull(),
     currency: text('currency').notNull().default('BDT'),
@@ -17,8 +97,8 @@ export const accounts = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (t) => ({
-    archivedAtIdx: index('accounts_archived_at_idx').on(t.archivedAt),
-    typeIdx: index('accounts_type_idx').on(t.type),
+    userArchivedAtIdx: index('accounts_user_archived_at_idx').on(t.userId, t.archivedAt),
+    userTypeIdx: index('accounts_user_type_idx').on(t.userId, t.type),
   }),
 );
 
@@ -28,6 +108,7 @@ export const categories = sqliteTable(
   'categories',
   {
     id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     parentId: text('parent_id'),
     nature: text('nature', { enum: ['mandatory', 'discretionary', 'income', 'transfer'] }).notNull().default('discretionary'),
@@ -39,8 +120,8 @@ export const categories = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (t) => ({
-    parentIdx: index('categories_parent_idx').on(t.parentId),
-    natureIdx: index('categories_nature_idx').on(t.nature),
+    userParentIdx: index('categories_user_parent_idx').on(t.userId, t.parentId),
+    userNatureIdx: index('categories_user_nature_idx').on(t.userId, t.nature),
   }),
 );
 
@@ -50,6 +131,7 @@ export const transactions = sqliteTable(
   'transactions',
   {
     id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     kind: text('kind', {
       enum: ['expense', 'income', 'transfer', 'recurring_instance', 'installment_payment', 'debt_payment'],
     }).notNull(),
@@ -70,32 +152,40 @@ export const transactions = sqliteTable(
     syncStatus: text('sync_status', { enum: ['local', 'pending', 'synced', 'error'] }).notNull().default('synced'),
   },
   (t) => ({
-    occurredAtIdx: index('tx_occurred_at_idx').on(t.occurredAt),
-    accountOccurredAtIdx: index('tx_account_occurred_at_idx').on(t.accountId, t.occurredAt),
-    categoryOccurredAtIdx: index('tx_category_occurred_at_idx').on(t.categoryId, t.occurredAt),
-    kindOccurredAtIdx: index('tx_kind_occurred_at_idx').on(t.kind, t.occurredAt),
-    syncStatusIdx: index('tx_sync_status_idx').on(t.syncStatus),
+    userOccurredAtIdx: index('tx_user_occurred_at_idx').on(t.userId, t.occurredAt),
+    userAccountOccurredAtIdx: index('tx_user_account_occurred_at_idx').on(t.userId, t.accountId, t.occurredAt),
+    userCategoryOccurredAtIdx: index('tx_user_category_occurred_at_idx').on(t.userId, t.categoryId, t.occurredAt),
+    userKindOccurredAtIdx: index('tx_user_kind_occurred_at_idx').on(t.userId, t.kind, t.occurredAt),
+    userSyncStatusIdx: index('tx_user_sync_status_idx').on(t.userId, t.syncStatus),
   }),
 );
 
 // ---------- tags ----------
 
-export const tags = sqliteTable('tags', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull().unique(),
-  color: text('color'),
-  createdAt: text('created_at').notNull(),
-});
+export const tags = sqliteTable(
+  'tags',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    color: text('color'),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => ({
+    userNameIdx: uniqueIndex('tags_user_name_unique').on(t.userId, t.name),
+  }),
+);
 
 export const transactionTags = sqliteTable(
   'transaction_tags',
   {
     transactionId: text('transaction_id').notNull().references(() => transactions.id, { onDelete: 'cascade' }),
     tagId: text('tag_id').notNull().references(() => tags.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   },
   (t) => ({
     pk: primaryKey({ columns: [t.transactionId, t.tagId] }),
-    tagIdx: index('tx_tags_tag_idx').on(t.tagId),
+    userTagIdx: index('tx_tags_user_tag_idx').on(t.userId, t.tagId),
   }),
 );
 
@@ -105,76 +195,105 @@ export const balanceSnapshots = sqliteTable(
   'balance_snapshots',
   {
     id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     accountId: text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
     balance: integer('balance').notNull(),
     asOf: text('as_of').notNull(),
     createdAt: text('created_at').notNull(),
   },
   (t) => ({
-    accountAsOfIdx: index('balance_account_as_of_idx').on(t.accountId, t.asOf),
+    userAccountAsOfIdx: index('balance_user_account_as_of_idx').on(t.userId, t.accountId, t.asOf),
   }),
 );
 
 // ---------- Phase 2 entities (defined now, unused in MVP) ----------
 
-export const recurringRules = sqliteTable('recurring_rules', {
-  id: text('id').primaryKey(),
-  label: text('label').notNull(),
-  amount: integer('amount').notNull(),
-  currency: text('currency').notNull(),
-  accountId: text('account_id').notNull().references(() => accounts.id),
-  categoryId: text('category_id').references(() => categories.id),
-  kind: text('kind', { enum: ['expense', 'income'] }).notNull(),
-  cadence: text('cadence', { enum: ['daily', 'weekly', 'monthly', 'yearly'] }).notNull(),
-  dayOfMonth: integer('day_of_month'),
-  dayOfWeek: integer('day_of_week'),
-  startDate: text('start_date').notNull(),
-  endDate: text('end_date'),
-  pausedAt: text('paused_at'),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
-});
+export const recurringRules = sqliteTable(
+  'recurring_rules',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    amount: integer('amount').notNull(),
+    currency: text('currency').notNull(),
+    accountId: text('account_id').notNull().references(() => accounts.id),
+    categoryId: text('category_id').references(() => categories.id),
+    kind: text('kind', { enum: ['expense', 'income'] }).notNull(),
+    cadence: text('cadence', { enum: ['daily', 'weekly', 'monthly', 'yearly'] }).notNull(),
+    dayOfMonth: integer('day_of_month'),
+    dayOfWeek: integer('day_of_week'),
+    startDate: text('start_date').notNull(),
+    endDate: text('end_date'),
+    pausedAt: text('paused_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => ({
+    userPausedIdx: index('recurring_rules_user_paused_idx').on(t.userId, t.pausedAt),
+  }),
+);
 
-export const debts = sqliteTable('debts', {
-  id: text('id').primaryKey(),
-  label: text('label').notNull(),
-  principal: integer('principal').notNull(),
-  outstanding: integer('outstanding').notNull(),
-  apr: integer('apr'),
-  accountId: text('account_id').references(() => accounts.id),
-  categoryId: text('category_id').references(() => categories.id),
-  openedAt: text('opened_at').notNull(),
-  closedAt: text('closed_at'),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
-});
+export const debts = sqliteTable(
+  'debts',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    principal: integer('principal').notNull(),
+    outstanding: integer('outstanding').notNull(),
+    apr: integer('apr'),
+    accountId: text('account_id').references(() => accounts.id),
+    categoryId: text('category_id').references(() => categories.id),
+    openedAt: text('opened_at').notNull(),
+    closedAt: text('closed_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => ({
+    userClosedIdx: index('debts_user_closed_idx').on(t.userId, t.closedAt),
+  }),
+);
 
-export const installments = sqliteTable('installments', {
-  id: text('id').primaryKey(),
-  label: text('label').notNull(),
-  totalAmount: integer('total_amount').notNull(),
-  installmentsTotal: integer('installments_total').notNull(),
-  installmentsPaid: integer('installments_paid').notNull().default(0),
-  amountPerInstallment: integer('amount_per_installment').notNull(),
-  dueDayOfMonth: integer('due_day_of_month').notNull(),
-  accountId: text('account_id').notNull().references(() => accounts.id),
-  categoryId: text('category_id').references(() => categories.id),
-  startedAt: text('started_at').notNull(),
-  completedAt: text('completed_at'),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
-});
+export const installments = sqliteTable(
+  'installments',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    totalAmount: integer('total_amount').notNull(),
+    installmentsTotal: integer('installments_total').notNull(),
+    installmentsPaid: integer('installments_paid').notNull().default(0),
+    amountPerInstallment: integer('amount_per_installment').notNull(),
+    dueDayOfMonth: integer('due_day_of_month').notNull(),
+    accountId: text('account_id').notNull().references(() => accounts.id),
+    categoryId: text('category_id').references(() => categories.id),
+    startedAt: text('started_at').notNull(),
+    completedAt: text('completed_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => ({
+    userCompletedIdx: index('installments_user_completed_idx').on(t.userId, t.completedAt),
+  }),
+);
 
-export const subscriptions = sqliteTable('subscriptions', {
-  id: text('id').primaryKey(),
-  service: text('service').notNull(),
-  amount: integer('amount').notNull(),
-  currency: text('currency').notNull(),
-  cadence: text('cadence', { enum: ['monthly', 'yearly'] }).notNull(),
-  accountId: text('account_id').notNull().references(() => accounts.id),
-  categoryId: text('category_id').references(() => categories.id),
-  nextRenewalAt: text('next_renewal_at').notNull(),
-  canceledAt: text('canceled_at'),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
-});
+export const subscriptions = sqliteTable(
+  'subscriptions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    service: text('service').notNull(),
+    amount: integer('amount').notNull(),
+    currency: text('currency').notNull(),
+    cadence: text('cadence', { enum: ['monthly', 'yearly'] }).notNull(),
+    accountId: text('account_id').notNull().references(() => accounts.id),
+    categoryId: text('category_id').references(() => categories.id),
+    nextRenewalAt: text('next_renewal_at').notNull(),
+    canceledAt: text('canceled_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => ({
+    userCanceledIdx: index('subscriptions_user_canceled_idx').on(t.userId, t.canceledAt),
+  }),
+);

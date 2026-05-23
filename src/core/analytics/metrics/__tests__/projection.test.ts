@@ -6,6 +6,7 @@ const TODAY = '2026-05-15T00:00:00.000Z';
 
 const rule = (overrides: Partial<RecurringRule> = {}): RecurringRule => ({
   id: 'r-' + Math.random().toString(36).slice(2),
+  userId: 'user-1',
   label: 'Test rule',
   amount: 30_000, // 300 in major units
   currency: 'BDT',

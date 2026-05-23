@@ -8,16 +8,18 @@ import { listCategoriesForSelector } from '@/features/categories/queries';
 import { listRecurringRulesForSelector } from '@/features/recurring/queries';
 import { APP_NAME } from '@/core/config/constants';
 import { NavBar } from '@/app/_components/NavBar';
+import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const { firstAccountId, firstCategoryId } = await ensureDefaults();
+  const user = await requireUser();
+  const { firstAccountId, firstCategoryId } = await ensureDefaults(user.id);
   const todayIso = new Date().toISOString().slice(0, 10);
   const [accounts, categories, recurringRules] = await Promise.all([
-    listAccountsForSelector(),
-    listCategoriesForSelector(),
-    listRecurringRulesForSelector(),
+    listAccountsForSelector(user.id),
+    listCategoriesForSelector(user.id),
+    listRecurringRulesForSelector(user.id),
   ]);
 
   return (
@@ -47,6 +49,7 @@ export default async function HomePage() {
               defaultCategoryId={firstCategoryId}
               initialDate={todayIso}
               recurringRules={recurringRules}
+              userId={user.id}
             />
           </CardContent>
         </Card>
@@ -57,7 +60,7 @@ export default async function HomePage() {
             <p className="text-xs text-muted-foreground">Last 20</p>
           </div>
           <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
-            <RecentTransactions />
+            <RecentTransactions userId={user.id} />
           </Suspense>
         </section>
       </div>

@@ -10,6 +10,7 @@ const generatedAt = '2026-06-01T00:00:00.000Z';
 
 const account = (id: string, name: string, type: Account['type'] = 'cash', opening = 100_000): Account => ({
   id,
+  userId: 'user-1',
   name,
   type,
   currency: 'BDT',
@@ -23,6 +24,7 @@ const account = (id: string, name: string, type: Account['type'] = 'cash', openi
 
 const category = (id: string, name: string, nature: Category['nature']): Category => ({
   id,
+  userId: 'user-1',
   name,
   parentId: null,
   nature,
@@ -35,6 +37,7 @@ const category = (id: string, name: string, nature: Category['nature']): Categor
 });
 
 const recurringRule = (overrides: Partial<RecurringRule> & Pick<RecurringRule, 'id' | 'label'>): RecurringRule => ({
+  userId: 'user-1',
   amount: 28_000,
   currency: 'BDT',
   accountId: 'A',
@@ -52,6 +55,7 @@ const recurringRule = (overrides: Partial<RecurringRule> & Pick<RecurringRule, '
 });
 
 const tx = (overrides: Partial<Transaction> & Pick<Transaction, 'id'>): Transaction => ({
+  userId: 'user-1',
   kind: 'expense',
   amount: 100,
   currency: 'BDT',

@@ -3,10 +3,11 @@ import type { RecurringRule } from '@/core/domain/recurringRule';
 import type { CreateRecurringRuleInput } from './dto';
 import { nowIso } from '@/core/lib/dates';
 
-export function buildRecurringRuleRow(input: CreateRecurringRuleInput): RecurringRule {
+export function buildRecurringRuleRow(input: CreateRecurringRuleInput, userId: string): RecurringRule {
   const now = nowIso();
   return {
     id: uuidv7(),
+    userId,
     label: input.label,
     amount: input.amount,
     currency: input.currency,

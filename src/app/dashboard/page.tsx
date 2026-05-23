@@ -18,6 +18,7 @@ import { resolvePeriod, type PeriodPreset } from '@/core/lib/periods';
 import { DEFAULT_PERIOD, PeriodPresetSchema } from '@/features/dashboard/dto';
 import { APP_NAME, DEFAULT_CURRENCY } from '@/core/config/constants';
 import { endOfDayIso, startOfDayIso } from '@/core/lib/dates';
+import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,8 @@ function parseCustom(from: string | undefined, to: string | undefined): { start:
 type SearchParams = Promise<{ range?: string; from?: string; to?: string }>;
 
 export default async function DashboardPage({ searchParams }: { searchParams: SearchParams }) {
-  await ensureDefaults();
+  const user = await requireUser();
+  await ensureDefaults(user.id);
   const sp = await searchParams;
 
   const preset = parsePreset(sp.range);
@@ -55,10 +57,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
   const todayIso = nowIso();
   const [data, accountsLite, allCategories, projection] = await Promise.all([
-    loadDashboard(range),
-    listAccountsForSelector(),
-    listCategories(true),
-    loadProjection(todayIso, 90),
+    loadDashboard(user.id, range),
+    listAccountsForSelector(user.id),
+    listCategories(user.id, true),
+    loadProjection(user.id, todayIso, 90),
   ]);
 
   const accountNames = new Map(accountsLite.map((a) => [a.id, a.name] as const));

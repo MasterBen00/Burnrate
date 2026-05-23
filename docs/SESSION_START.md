@@ -20,6 +20,8 @@ Read in this order:
 
 ## Step 3 — Load the task's slice
 
+**Current priority override:** F008 multi-user/auth is the next build step. If `CURRENT_STATE.md` says F008 is active, immediately load `docs/features/008-multi-user.md` and `docs/decisions/adr/0009-better-auth-multi-user.md` before proposing work.
+
 For the task you're about to work on:
 
 - If it's a **feature task**: read `docs/features/NNN-<feature>.md` end to end.

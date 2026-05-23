@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type { Route } from 'next';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight, LogOut } from 'lucide-react';
 import { cn } from '@/core/lib/cn';
+import { authClient } from '@/core/auth/client';
 
 type NavLink = { href: Route; label: string };
 
@@ -34,7 +35,17 @@ function isActive(pathname: string, href: string) {
 
 export function NavBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    await authClient.signOut();
+    setOpen(false);
+    router.push('/login');
+    router.refresh();
+  }
 
   return (
     <nav className="mb-10 rounded-[1.35rem] border border-border bg-bg-elev-1/82 px-3 py-2 shadow-card backdrop-blur supports-[backdrop-filter]:bg-bg-elev-1/72">
@@ -77,15 +88,27 @@ export function NavBar() {
           ))}
         </ul>
 
-        <button
-          type="button"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground hover:bg-bg-elev-2 md:hidden"
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="hidden h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground md:inline-flex"
+            aria-label="Sign out"
+            disabled={signingOut}
+            onClick={signOut}
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground hover:bg-bg-elev-2 md:hidden"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {open ? (
@@ -111,6 +134,17 @@ export function NavBar() {
                 </li>
               );
             })}
+            <li>
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-bg-elev-2 hover:text-foreground"
+                disabled={signingOut}
+                onClick={signOut}
+              >
+                <LogOut className="h-4 w-4" />
+                Sign out
+              </button>
+            </li>
           </ul>
         </div>
       ) : null}

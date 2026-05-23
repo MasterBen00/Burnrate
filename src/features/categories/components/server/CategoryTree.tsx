@@ -2,8 +2,8 @@ import { Tag } from 'lucide-react';
 import { CategoryCard } from '@/features/categories/components/client/CategoryCard';
 import { listCategoryTree } from '@/features/categories/queries';
 
-export async function CategoryTree({ includeArchived = false }: { includeArchived?: boolean }) {
-  const roots = await listCategoryTree(includeArchived);
+export async function CategoryTree({ userId, includeArchived = false }: { userId: string; includeArchived?: boolean }) {
+  const roots = await listCategoryTree(userId, includeArchived);
   const rootOptions = roots.map((root) => ({ id: root.id, name: root.name }));
 
   if (roots.length === 0) {

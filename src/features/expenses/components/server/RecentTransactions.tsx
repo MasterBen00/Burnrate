@@ -2,11 +2,11 @@ import { Sparkles, ArrowDown } from 'lucide-react';
 import { recentTransactions, listCategoriesLite, listAccountsLite } from '@/features/expenses/queries';
 import { TransactionTable, type TransactionRow } from './TransactionTable';
 
-export async function RecentTransactions() {
+export async function RecentTransactions({ userId }: { userId: string }) {
   const [rows, cats, accts] = await Promise.all([
-    recentTransactions(20),
-    listCategoriesLite(),
-    listAccountsLite(),
+    recentTransactions(userId, 20),
+    listCategoriesLite(userId),
+    listAccountsLite(userId),
   ]);
 
   if (rows.length === 0) {

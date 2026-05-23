@@ -14,9 +14,10 @@ type Props = {
   categories: QuickAddCategory[];
   initialValues: EditInitialValues;
   recurringRules: QuickAddRecurringRule[];
+  userId: string;
 };
 
-export function EditTransactionClient({ transactionId, accounts, categories, initialValues, recurringRules }: Props) {
+export function EditTransactionClient({ transactionId, accounts, categories, initialValues, recurringRules, userId }: Props) {
   return (
     <QuickAddForm
       accounts={accounts}
@@ -28,6 +29,7 @@ export function EditTransactionClient({ transactionId, accounts, categories, ini
       transactionId={transactionId}
       editInitialValues={initialValues}
       recurringRules={recurringRules}
+      userId={userId}
     />
   );
 }

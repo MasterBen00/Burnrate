@@ -2,11 +2,13 @@ import { NavBar } from '@/app/_components/NavBar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SettingsForm } from './_components/SettingsForm';
 import { listAccountsForSelector } from '@/features/accounts/queries';
+import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
-  const accounts = await listAccountsForSelector();
+  const user = await requireUser();
+  const accounts = await listAccountsForSelector(user.id);
   return (
     <main className="container mx-auto max-w-4xl px-6 py-6 lg:py-8">
       <NavBar />
@@ -31,10 +33,10 @@ function DataPrivacyCard() {
       </CardHeader>
       <CardContent className="space-y-3 text-sm text-muted-foreground">
         <p>
-          Burnrate runs entirely on your data. Transactions, accounts, and categories live in your own database; preferences live in your browser&apos;s local storage.
+          Burnrate keeps transactions, accounts, and categories private to your signed-in account. Preferences still live in your browser&apos;s local storage.
         </p>
         <p>
-          <span className="font-medium text-foreground">No in-app AI.</span> Burnrate generates structured exports you take to the AI of your choice — Claude, GPT, Gemini, or a local model. We don&apos;t send your finances anywhere.
+          <span className="font-medium text-foreground">No in-app AI.</span> Burnrate generates user-scoped exports you take to the AI of your choice. We don&apos;t send your finances anywhere.
         </p>
         <p className="text-xs text-fg-subtle">
           Want to wipe local preferences? Clear site data for this origin in your browser.

@@ -17,11 +17,12 @@ These are not suggestions:
 7. **Prefer deletion over abstraction.** If you can remove complexity, do that instead of hiding it.
 8. **Every new subsystem must justify both runtime cost and cognitive cost.** Document the justification in an ADR.
 
-## Three hard rules (also in CLAUDE.md)
+## Four hard rules (also in CLAUDE.md)
 
 - Zod is the single source of truth for types.
 - Never let UI components shape AI export formats.
 - Everything important is reconstructable from transactions.
+- Multi-user data is scoped by authenticated ownership. Server code derives `userId` from the session only; clients never submit it; ownership failures use not-found semantics.
 
 ## TypeScript
 
@@ -52,6 +53,16 @@ See `ERROR_HANDLING.md` for the full protocol. Briefly:
 - Server actions throw typed errors derived from `core/lib/errors.ts`.
 - Client surfaces errors via a toast layer; never `alert()`, never silent failures.
 - Domain errors (validation, business rule violation) and infra errors (network, DB) are distinguished by class.
+
+## Auth and ownership
+
+F008 turns Burnrate into a hosted multi-user service. Every server action that reads or writes user-owned data must resolve the current user from the authenticated session. Client payloads never contain trusted `userId`.
+
+- Pages call `requireUser()` at the top and pass the resulting `userId` into feature queries.
+- Server actions throw `UnauthorizedError` when no session exists.
+- Update/delete paths verify ownership before mutation.
+- Ownership failures return `NotFoundError`, not `ForbiddenError`, so one user cannot discover another user's row IDs.
+- Feature queries accept an explicit `userId`; they do not hide a global current-user lookup inside the query layer.
 
 ## File size
 

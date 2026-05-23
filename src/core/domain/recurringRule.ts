@@ -14,6 +14,7 @@ export type Cadence = z.infer<typeof CadenceSchema>;
  */
 export const RecurringRuleSchema = z.object({
   id: z.string().min(1),
+  userId: z.string().min(1),
   label: z.string().min(1).max(80),
   amount: z.number().int().positive(),
   currency: z.string().length(3),
@@ -31,3 +32,4 @@ export const RecurringRuleSchema = z.object({
 });
 
 export type RecurringRule = z.infer<typeof RecurringRuleSchema>;
+export const RecurringRuleExportSchema = RecurringRuleSchema.omit({ userId: true });

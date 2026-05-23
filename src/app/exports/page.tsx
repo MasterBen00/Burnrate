@@ -2,11 +2,13 @@ import { ensureDefaults } from '@/core/db/seed';
 import { ExportsClient } from '@/features/exports/components/client/ExportsClient';
 import { APP_NAME } from '@/core/config/constants';
 import { NavBar } from '@/app/_components/NavBar';
+import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ExportsPage() {
-  await ensureDefaults();
+  const user = await requireUser();
+  await ensureDefaults(user.id);
 
   return (
     <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">

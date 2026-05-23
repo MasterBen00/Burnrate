@@ -5,6 +5,7 @@ export const AccountTypeSchema = z.enum(ACCOUNT_TYPES);
 
 export const AccountSchema = z.object({
   id: z.string().min(1),
+  userId: z.string().min(1),
   name: z.string().min(1).max(80),
   type: AccountTypeSchema,
   currency: z.string().length(3),
@@ -17,3 +18,4 @@ export const AccountSchema = z.object({
 });
 
 export type Account = z.infer<typeof AccountSchema>;
+export const AccountExportSchema = AccountSchema.omit({ userId: true });

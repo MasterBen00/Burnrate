@@ -10,6 +10,7 @@ import { RecurringMatchSchema } from '@/core/exports/analyzers/recurring';
 const range = { start: '2026-05-01T00:00:00.000Z', end: '2026-05-31T23:59:59.999Z' };
 
 const tx = (overrides: Partial<Transaction> & Pick<Transaction, 'id'>): Transaction => ({
+  userId: 'user-1',
   kind: 'expense',
   amount: 100,
   currency: 'BDT',
@@ -32,6 +33,7 @@ const tx = (overrides: Partial<Transaction> & Pick<Transaction, 'id'>): Transact
 const ACCOUNTS: Account[] = [
   {
     id: 'A',
+    userId: 'user-1',
     name: 'Cash',
     type: 'cash',
     currency: 'BDT',
@@ -47,6 +49,7 @@ const ACCOUNTS: Account[] = [
 const CATEGORIES: Category[] = [
   {
     id: 'rent',
+    userId: 'user-1',
     name: 'Rent',
     parentId: null,
     nature: 'mandatory',
@@ -60,6 +63,7 @@ const CATEGORIES: Category[] = [
 ];
 
 const recurringRule = (overrides: Partial<RecurringRule> & Pick<RecurringRule, 'id' | 'label'>): RecurringRule => ({
+  userId: 'user-1',
   amount: 28_000,
   currency: 'BDT',
   accountId: 'A',
@@ -136,7 +140,7 @@ describe('runRangeExporter — json', () => {
     // Strip transactions don't include syncStatus (intentional — it's local-only).
     // Re-parse against the full schema with syncStatus added back for the test.
     for (const t of parsed.transactions) {
-      const enriched = { ...t, receiptRef: null, syncStatus: 'synced' };
+      const enriched = { ...t, userId: 'user-1', receiptRef: null, syncStatus: 'synced' };
       expect(() => TransactionSchema.parse(enriched)).not.toThrow();
     }
   });

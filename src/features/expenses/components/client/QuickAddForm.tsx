@@ -81,6 +81,7 @@ type Props = {
   transactionId?: string;
   editInitialValues?: EditInitialValues;
   recurringRules?: QuickAddRecurringRule[];
+  userId: string;
 };
 
 export function QuickAddForm({
@@ -93,6 +94,7 @@ export function QuickAddForm({
   transactionId,
   editInitialValues,
   recurringRules = [],
+  userId,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -207,7 +209,7 @@ export function QuickAddForm({
             occurredAt,
             timezone: DEFAULT_TIMEZONE,
             sourceRuleId: stampedSourceRuleId,
-          });
+          }, userId);
           invalidateSync();
           router.refresh();
           if (typeof window !== 'undefined') {

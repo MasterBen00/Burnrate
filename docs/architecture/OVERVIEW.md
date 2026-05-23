@@ -6,6 +6,8 @@ Read this once to build the mental model. Then refer to it only when something f
 
 ## One-screen summary
 
+**Current pivot:** F008 adds auth and per-user data isolation. The layer model remains the same, but every page/server action that touches user data must resolve a session first, pass `userId` into feature queries, and keep analyzers/exports pure over already-scoped inputs.
+
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │  app/  (Next.js App Router)                                          │
@@ -60,13 +62,14 @@ Full lifecycles: `DATA_FLOW.md`.
 | `core/analytics/` | Metrics, pipelines | All I/O |
 | `core/domain/` | Zod entities | Everything else; domain is leaf-level |
 
-## Five hard rules
+## Six hard rules
 
 1. **Zod is source of truth.** No parallel TS types.
 2. **Server actions for writes, RSC for reads.** The only `/api/*` route in MVP is `/api/health` (and later `/api/export/[format]` for streaming downloads).
 3. **All mutations route through the outbox.** Same path online and offline.
 4. **`core/analytics` and `core/exports` are pure.** No DB access, no React, no I/O.
 5. **Server components are the default.** Client components are explicit islands.
+6. **User ownership is server-derived.** In F008+, user-data queries and mutations are scoped by `userId` from the authenticated session; clients never provide trusted ownership.
 
 ## Anti-overengineering rules (full list in `CONVENTIONS.md`)
 

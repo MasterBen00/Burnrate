@@ -1,6 +1,6 @@
 # Security
 
-A short, honest threat model for a single-user personal finance app on Vercel + Turso.
+A short, honest threat model for a personal finance app on Vercel + Turso. F008 is pivoting the app from single-user to a small hosted multi-user service.
 
 ---
 
@@ -30,7 +30,7 @@ A short, honest threat model for a single-user personal finance app on Vercel + 
 - All secrets in `.env.local` (gitignored).
 - Vercel secrets in the project's environment variables UI; never echoed to logs.
 - `.env.example` lists names without values. Used as the documented source.
-- Required secrets: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`. (Future: auth provider keys.)
+- Required secrets: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `MAINTAINER_USER_ID`.
 
 ## Data at rest
 
@@ -46,14 +46,25 @@ A short, honest threat model for a single-user personal finance app on Vercel + 
 - Service worker (Phase 2) restricted to same-origin.
 - No third-party analytics sending data off-app (see ADR-0005 — no in-app AI; corollary: no telemetry vendors that see financial data).
 
-## Auth (future)
+## Auth (F008)
 
-When auth lands (Phase 3):
+ADR 0009 chooses Better Auth:
 
-- Session-based, server-side. Lucia or Clerk (TBD via ADR).
+- Database-backed sessions, server-side.
+- Magic link primary; Google OAuth secondary.
 - Cookie: HttpOnly, Secure, SameSite=Strict.
-- No password storage on our side if we use a managed provider.
-- 2FA via TOTP from launch of auth.
+- No email/password login or password reset flow.
+- Every server action derives `userId` from the session; clients never submit trusted ownership.
+- Ownership failures return not-found semantics to avoid leaking row existence.
+- Magic-link requests are rate-limited through Better Auth: 5 requests per hour.
+- `/admin` exposes operational metadata only: email, signup/last-activity dates, session count, and row counts. It has no user-finance data viewer.
+
+## F008 hardening checklist
+
+- Verify the Resend sender/domain in production before inviting users. Local build/test cannot prove inbox deliverability.
+- Run a Turso backup/restore drill against staging: snapshot production, restore to staging, run migrations, verify founder and second-user row counts, then discard the staging DB.
+- Review Vercel logs after deploy for accidental finance payloads. Logs must not include transaction notes, amounts, account names, category names, or export contents.
+- Smoke test with the maintainer and one trusted invitee: both sign in, create rows, generate exports, and confirm isolation.
 
 ## Biometric lock (future)
 

@@ -7,6 +7,7 @@ const range = { start: '2026-05-01T00:00:00.000Z', end: '2026-05-31T23:59:59.999
 
 function tx(overrides: Partial<Transaction> & Pick<Transaction, 'id' | 'occurredAt'>): Transaction {
   return {
+    userId: 'user-1',
     kind: 'expense',
     amount: 142_000,
     currency: 'BDT',

@@ -1,0 +1,81 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { eq } from 'drizzle-orm';
+import { db } from '@/core/db/client';
+import {
+  accounts,
+  balanceSnapshots,
+  categories,
+  debts,
+  installments,
+  recurringRules,
+  sessions,
+  subscriptions,
+  tags,
+  transactionTags,
+  transactions,
+  users,
+} from '@/core/db/schema';
+import { requireActionUser } from '@/core/auth/session';
+
+function stripUserId<T>(rows: T[]): Omit<T, 'userId'>[] {
+  return rows.map((row) => {
+    const { userId: _userId, ...rest } = row as T & { userId?: string };
+    return rest;
+  });
+}
+
+export async function downloadMyData(): Promise<Record<string, unknown>> {
+  const user = await requireActionUser();
+  const [
+    accountRows,
+    categoryRows,
+    transactionRows,
+    recurringRuleRows,
+    tagRows,
+    transactionTagRows,
+    balanceSnapshotRows,
+    debtRows,
+    installmentRows,
+    subscriptionRows,
+  ] = await Promise.all([
+    db.select().from(accounts).where(eq(accounts.userId, user.id)),
+    db.select().from(categories).where(eq(categories.userId, user.id)),
+    db.select().from(transactions).where(eq(transactions.userId, user.id)),
+    db.select().from(recurringRules).where(eq(recurringRules.userId, user.id)),
+    db.select().from(tags).where(eq(tags.userId, user.id)),
+    db.select().from(transactionTags).where(eq(transactionTags.userId, user.id)),
+    db.select().from(balanceSnapshots).where(eq(balanceSnapshots.userId, user.id)),
+    db.select().from(debts).where(eq(debts.userId, user.id)),
+    db.select().from(installments).where(eq(installments.userId, user.id)),
+    db.select().from(subscriptions).where(eq(subscriptions.userId, user.id)),
+  ]);
+
+  return {
+    exportedAt: new Date().toISOString(),
+    account: { email: user.email },
+    accounts: stripUserId(accountRows),
+    categories: stripUserId(categoryRows),
+    transactions: stripUserId(transactionRows),
+    recurringRules: stripUserId(recurringRuleRows),
+    tags: stripUserId(tagRows),
+    transactionTags: stripUserId(transactionTagRows),
+    balanceSnapshots: stripUserId(balanceSnapshotRows),
+    debts: stripUserId(debtRows),
+    installments: stripUserId(installmentRows),
+    subscriptions: stripUserId(subscriptionRows),
+  };
+}
+
+export async function signOutEverywhere(): Promise<void> {
+  const user = await requireActionUser();
+  await db.delete(sessions).where(eq(sessions.userId, user.id));
+  redirect('/login');
+}
+
+export async function deleteMyAccount(): Promise<void> {
+  const user = await requireActionUser();
+  await db.delete(users).where(eq(users.id, user.id));
+  redirect('/login');
+}

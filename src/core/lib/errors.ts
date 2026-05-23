@@ -14,6 +14,7 @@ export class BurnrateError extends Error {
 
 // Domain
 export class ValidationError extends BurnrateError {}
+export class UnauthorizedError extends BurnrateError {}
 export class NotFoundError extends BurnrateError {}
 export class ConflictError extends BurnrateError {}
 

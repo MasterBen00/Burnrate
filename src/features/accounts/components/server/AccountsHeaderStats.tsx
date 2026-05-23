@@ -2,8 +2,8 @@ import { listAccountsWithBalances } from '@/features/accounts/queries';
 import { formatMoneyDisplay } from '@/core/lib/money';
 import { DEFAULT_CURRENCY } from '@/core/config/constants';
 
-export async function AccountsHeaderStats() {
-  const rows = await listAccountsWithBalances(false);
+export async function AccountsHeaderStats({ userId }: { userId: string }) {
+  const rows = await listAccountsWithBalances(userId, false);
   if (rows.length === 0) return null;
 
   const totalsByCurrency = new Map<string, number>();

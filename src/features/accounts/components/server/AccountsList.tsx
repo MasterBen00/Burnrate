@@ -1,8 +1,8 @@
 import { AccountCard } from '@/features/accounts/components/client/AccountCard';
 import { listAccountsWithBalances } from '@/features/accounts/queries';
 
-export async function AccountsList({ includeArchived = false }: { includeArchived?: boolean }) {
-  const rows = await listAccountsWithBalances(includeArchived);
+export async function AccountsList({ userId, includeArchived = false }: { userId: string; includeArchived?: boolean }) {
+  const rows = await listAccountsWithBalances(userId, includeArchived);
 
   if (rows.length === 0) {
     return (

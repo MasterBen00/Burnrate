@@ -19,6 +19,13 @@
 |---|---|---|
 | `TURSO_DATABASE_URL` | Vercel + local `.env.local` | `libsql://...` URL |
 | `TURSO_AUTH_TOKEN` | Vercel + local `.env.local` | long-lived |
+| `BETTER_AUTH_SECRET` | Vercel + local `.env.local` | 32+ chars; session/auth signing secret |
+| `BETTER_AUTH_URL` | Vercel + local `.env.local` | canonical app URL; `http://localhost:3000` locally |
+| `GOOGLE_CLIENT_ID` | Vercel + local `.env.local` | Google OAuth client id |
+| `GOOGLE_CLIENT_SECRET` | Vercel + local `.env.local` | Google OAuth client secret |
+| `RESEND_API_KEY` | Vercel + local `.env.local` | Resend API key for magic-link email |
+| `RESEND_FROM_EMAIL` | Vercel + local `.env.local` | verified sender, e.g. `Burnrate <auth@example.com>` |
+| `MAINTAINER_USER_ID` | Vercel + local `.env.local` | stable founder/admin user id for F008 seed/migration |
 | `NEXT_PUBLIC_APP_NAME` | Vercel | exposed to client; "Burnrate" |
 | `NEXT_PUBLIC_BUILD_VERSION` | Vercel build step | sha or semver |
 

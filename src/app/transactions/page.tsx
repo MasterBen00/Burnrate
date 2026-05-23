@@ -7,6 +7,7 @@ import { transactionsFiltered } from '@/features/expenses/queries';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { HistoryFiltersSchema } from '@/features/expenses/dto';
+import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,7 @@ function buildPageUrl(newPage: number, sp: Record<string, string | string[] | un
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function TransactionsPage({ searchParams }: { searchParams: SearchParams }) {
+  const user = await requireUser();
   const sp = await searchParams;
 
   const from =
@@ -40,9 +42,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const page = typeof sp.page === 'string' ? Math.max(1, parseInt(sp.page, 10)) : 1;
 
   const [{ rows: txRows, total }, accounts, categories] = await Promise.all([
-    transactionsFiltered({ from, to, accountId, categoryId, kind, q, page, limit: PAGE_SIZE }),
-    listAccountsForSelector(),
-    listCategoriesForSelector(),
+    transactionsFiltered(user.id, { from, to, accountId, categoryId, kind, q, page, limit: PAGE_SIZE }),
+    listAccountsForSelector(user.id),
+    listCategoriesForSelector(user.id),
   ]);
 
   const acctName = new Map(accounts.map((a) => [a.id, a.name]));

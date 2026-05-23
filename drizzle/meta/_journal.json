@@ -8,6 +8,20 @@
       "when": 1779429758318,
       "tag": "0000_smooth_warhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1779573000601,
+      "tag": "0001_lovely_wrecker",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1779574661294,
+      "tag": "0002_fancy_felicia_hardy",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/core/db/client';
 import { transactions } from '@/core/db/schema';
@@ -14,6 +14,8 @@ import {
 } from './dto';
 import { buildTransactionRow } from './service';
 import { nowIso } from '@/core/lib/dates';
+import { requireActionUser } from '@/core/auth/session';
+import { assertOwnership } from '@/core/auth/ownership';
 
 function revalidateAll() {
   revalidatePath('/');
@@ -22,15 +24,18 @@ function revalidateAll() {
 }
 
 export async function createTransaction(input: CreateTransactionInput): Promise<Transaction> {
+  const user = await requireActionUser();
   const parsed = CreateTransactionInputSchema.parse(input);
-  const row = buildTransactionRow(parsed);
+  const row = buildTransactionRow(parsed, user.id);
   await db.insert(transactions).values(row);
   revalidateAll();
   return TransactionSchema.parse(row);
 }
 
 export async function updateTransaction(input: UpdateTransactionFullInput): Promise<Transaction> {
+  const user = await requireActionUser();
   const parsed = UpdateTransactionFullInputSchema.parse(input);
+  await assertOwnership(user.id, 'transaction', parsed.id);
   await db
     .update(transactions)
     .set({
@@ -46,26 +51,30 @@ export async function updateTransaction(input: UpdateTransactionFullInput): Prom
       sourceRuleId: parsed.sourceRuleId ?? null,
       updatedAt: nowIso(),
     })
-    .where(eq(transactions.id, parsed.id));
-  const [row] = await db.select().from(transactions).where(eq(transactions.id, parsed.id)).limit(1);
+    .where(and(eq(transactions.userId, user.id), eq(transactions.id, parsed.id)));
+  const [row] = await db.select().from(transactions).where(and(eq(transactions.userId, user.id), eq(transactions.id, parsed.id))).limit(1);
   if (!row) throw new Error(`Transaction ${parsed.id} not found after update`);
   revalidateAll();
   return TransactionSchema.parse(row);
 }
 
 export async function deleteTransaction(id: string): Promise<void> {
+  const user = await requireActionUser();
   const validId = z.string().min(1).parse(id);
-  await db.delete(transactions).where(eq(transactions.id, validId));
+  await assertOwnership(user.id, 'transaction', validId);
+  await db.delete(transactions).where(and(eq(transactions.userId, user.id), eq(transactions.id, validId)));
   revalidateAll();
 }
 
 export async function updateTransactionNote(id: string, note: string | null): Promise<void> {
+  const user = await requireActionUser();
   const validId = z.string().min(1).parse(id);
   const validNote = note !== null ? z.string().max(500).parse(note) : null;
+  await assertOwnership(user.id, 'transaction', validId);
   await db
     .update(transactions)
     .set({ note: validNote, updatedAt: nowIso() })
-    .where(eq(transactions.id, validId));
+    .where(and(eq(transactions.userId, user.id), eq(transactions.id, validId)));
   revalidateAll();
 }
 
@@ -75,7 +84,8 @@ export async function updateTransactionNote(id: string, note: string | null): Pr
  * Uses onConflictDoNothing for idempotent replay (safe to retry).
  */
 export async function applyOutboxCreate(row: Transaction): Promise<void> {
-  const parsed = TransactionSchema.parse({ ...row, syncStatus: 'synced' });
+  const user = await requireActionUser();
+  const parsed = TransactionSchema.parse({ ...row, userId: user.id, syncStatus: 'synced' });
   await db.insert(transactions).values(parsed).onConflictDoNothing();
   revalidateAll();
 }

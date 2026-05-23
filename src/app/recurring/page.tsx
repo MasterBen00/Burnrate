@@ -6,13 +6,15 @@ import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { APP_NAME } from '@/core/config/constants';
 import { NavBar } from '@/app/_components/NavBar';
+import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function RecurringPage() {
+  const user = await requireUser();
   const [accounts, categories] = await Promise.all([
-    listAccountsForSelector(),
-    listCategoriesForSelector(),
+    listAccountsForSelector(user.id),
+    listCategoriesForSelector(user.id),
   ]);
 
   const accountOpts = accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }));
@@ -41,7 +43,7 @@ export default async function RecurringPage() {
         </Card>
 
         <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
-          <RecurringRulesList />
+          <RecurringRulesList userId={user.id} />
         </Suspense>
       </div>
     </main>

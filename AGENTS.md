@@ -3,6 +3,8 @@
 **Personal money management for financial awareness, spending control, and survival budgeting.**
 The app's differentiator is **AI-ready exports**, not in-app AI.
 
+- **Current auth/multi-user pivot** - `docs/features/008-multi-user.md`, `docs/decisions/adr/0009-better-auth-multi-user.md`
+
 ---
 
 ## Read this first
@@ -14,11 +16,13 @@ That file is the entrypoint to project context and tells you exactly which docs 
 
 Next.js (App Router) · TypeScript · Tailwind · shadcn/ui · Drizzle ORM · Turso (libSQL) · Dexie (IndexedDB) · Zustand · Zod · React Hook Form · Recharts · React PDF · next-pwa.
 
-## Three rules you must never break
+## Four rules you must never break
 
 1. **Zod schemas in `features/*/dto.ts` and `core/domain/*.ts` are the single source of truth.** Drizzle row types, server action inputs, form types, and AI export shapes all derive from Zod. No hand-typed parallel definitions.
 2. **No UI → export coupling.** Exports must derive from domain entities + analyzers only. `core/exports/**` may not import from `features/**` or `app/**`. Lint enforces this.
 3. **Everything important is reconstructable from the `transactions` table.** Balances, burn rate, runway, debt-remaining — all derived. Stored aggregates (`balance_snapshots`) are caches, not authority.
+
+4. **Multi-user data is always scoped by authenticated ownership.** Server code derives `userId` from the session only; clients never provide it. Ownership failures return not-found semantics so one user cannot discover another user's data.
 
 ## Two philosophies
 

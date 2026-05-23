@@ -10,10 +10,11 @@ import { nowIso } from '@/core/lib/dates';
  * (promoted on its second use case — accounts list + dashboard runway).
  */
 
-export function buildAccountRow(input: CreateAccountInput): Account {
+export function buildAccountRow(input: CreateAccountInput, userId: string): Account {
   const now = nowIso();
   return {
     id: uuidv7(),
+    userId,
     name: input.name,
     type: input.type,
     currency: input.currency,
