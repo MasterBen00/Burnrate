@@ -8,8 +8,10 @@ import { TopTransactionsList } from '@/features/dashboard/components/server/TopT
 import {
   CashflowChartIsland,
   CategoryDonutIsland,
+  ProjectionChartIsland,
 } from '@/features/dashboard/components/client/DashboardCharts';
-import { loadDashboard } from '@/features/dashboard/queries';
+import { loadDashboard, loadProjection } from '@/features/dashboard/queries';
+import { nowIso } from '@/core/lib/dates';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategories } from '@/features/categories/queries';
 import { resolvePeriod, type PeriodPreset } from '@/core/lib/periods';
@@ -51,10 +53,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const effectivePreset = preset === 'custom' && !custom ? DEFAULT_PERIOD : preset;
   const range = resolvePeriod(effectivePreset, custom);
 
-  const [data, accountsLite, allCategories] = await Promise.all([
+  const todayIso = nowIso();
+  const [data, accountsLite, allCategories, projection] = await Promise.all([
     loadDashboard(range),
     listAccountsForSelector(),
     listCategories(true),
+    loadProjection(todayIso, 90),
   ]);
 
   const accountNames = new Map(accountsLite.map((a) => [a.id, a.name] as const));
@@ -77,6 +81,32 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
       <section className="mb-8">
         <MetricsCards metrics={data.metrics} currency={currency} cashflow={data.cashflow.points} />
+      </section>
+
+      <section className="mb-6">
+        <Card>
+          <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <CardTitle>Balance projection · next 90 days</CardTitle>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Observed daily flow + scheduled recurring rules.
+                {projection.zeroCrossDate
+                  ? ` Hits zero on ${projection.zeroCrossDate}.`
+                  : ' Holds above zero across the window.'}
+              </p>
+            </div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Forecast
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ProjectionChartIsland
+              points={projection.points}
+              zeroCrossDate={projection.zeroCrossDate}
+              currency={currency}
+            />
+          </CardContent>
+        </Card>
       </section>
 
       <section className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
