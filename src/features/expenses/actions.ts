@@ -26,6 +26,9 @@ function revalidateAll() {
 export async function createTransaction(input: CreateTransactionInput): Promise<Transaction> {
   const user = await requireActionUser();
   const parsed = CreateTransactionInputSchema.parse(input);
+  await assertOwnership(user.id, 'account', parsed.accountId);
+  if (parsed.toAccountId) await assertOwnership(user.id, 'account', parsed.toAccountId);
+  if (parsed.categoryId) await assertOwnership(user.id, 'category', parsed.categoryId);
   const row = buildTransactionRow(parsed, user.id);
   await db.insert(transactions).values(row);
   revalidateAll();
@@ -36,6 +39,9 @@ export async function updateTransaction(input: UpdateTransactionFullInput): Prom
   const user = await requireActionUser();
   const parsed = UpdateTransactionFullInputSchema.parse(input);
   await assertOwnership(user.id, 'transaction', parsed.id);
+  await assertOwnership(user.id, 'account', parsed.accountId);
+  if (parsed.toAccountId) await assertOwnership(user.id, 'account', parsed.toAccountId);
+  if (parsed.categoryId) await assertOwnership(user.id, 'category', parsed.categoryId);
   await db
     .update(transactions)
     .set({
@@ -86,6 +92,9 @@ export async function updateTransactionNote(id: string, note: string | null): Pr
 export async function applyOutboxCreate(row: Transaction): Promise<void> {
   const user = await requireActionUser();
   const parsed = TransactionSchema.parse({ ...row, userId: user.id, syncStatus: 'synced' });
+  await assertOwnership(user.id, 'account', parsed.accountId);
+  if (parsed.toAccountId) await assertOwnership(user.id, 'account', parsed.toAccountId);
+  if (parsed.categoryId) await assertOwnership(user.id, 'category', parsed.categoryId);
   await db.insert(transactions).values(parsed).onConflictDoNothing();
   revalidateAll();
 }

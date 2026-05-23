@@ -6,11 +6,18 @@ import { RecentTransactions } from '@/features/expenses/components/server/Recent
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { listRecurringRulesForSelector } from '@/features/recurring/queries';
-import { APP_NAME } from '@/core/config/constants';
 import { NavBar } from '@/app/_components/NavBar';
 import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 5) return 'Still up';
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
 
 export default async function HomePage() {
   const user = await requireUser();
@@ -28,7 +35,7 @@ export default async function HomePage() {
 
       <header className="mb-6 space-y-1 md:mb-8">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          {APP_NAME} | v0.1.0
+          {greeting()}{user.email ? `, ${user.email.split('@')[0]}` : ''}
         </p>
         <h1 className="text-2xl font-semibold text-foreground md:text-3xl">Quick add</h1>
         <p className="hidden text-sm text-muted-foreground md:block">

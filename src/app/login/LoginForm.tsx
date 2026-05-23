@@ -77,7 +77,12 @@ export function LoginForm({ callbackURL }: LoginFormProps) {
         </div>
         <h1 className="text-2xl font-semibold tracking-normal text-foreground">Sign in</h1>
         <p className="text-sm leading-6 text-muted-foreground">
-          Use your email or Google account to continue.
+          Burnrate is a personal money tracker that turns your spending into
+          AI-ready exports. Track expenses, monitor your runway, and keep
+          your data yours.
+        </p>
+        <p className="text-xs leading-5 text-muted-foreground/80">
+          Sign in with your email or Google account to continue.
         </p>
       </div>
 
