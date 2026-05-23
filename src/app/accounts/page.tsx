@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AccountsList } from '@/features/accounts/components/server/AccountsList';
+import { AccountsHeaderStats } from '@/features/accounts/components/server/AccountsHeaderStats';
 import { AddAccountForm } from '@/features/accounts/components/client/AddAccountForm';
 import { APP_NAME } from '@/core/config/constants';
 import { NavBar } from '@/app/_components/NavBar';
@@ -12,15 +13,19 @@ export default function AccountsPage() {
     <main className="container mx-auto max-w-5xl px-6 py-6 lg:py-8">
       <NavBar />
 
-      <header className="mb-8 space-y-1">
+      <header className="mb-6 space-y-1 md:mb-8">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{APP_NAME}</p>
-        <h1 className="text-3xl font-semibold text-foreground">Accounts</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-2xl font-semibold text-foreground md:text-3xl">Accounts</h1>
+        <p className="hidden text-sm text-muted-foreground md:block">
           Balances are derived from your transactions. Archive keeps history; nothing is deleted.
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <Suspense fallback={null}>
+        <AccountsHeaderStats />
+      </Suspense>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <CardTitle>Add account</CardTitle>

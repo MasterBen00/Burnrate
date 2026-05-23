@@ -40,6 +40,14 @@ export function ExportForm({ onArtifact }: Props) {
   const [intent, setIntent] = useState<PromptIntent>('general');
   const [error, setError] = useState<string | null>(null);
   const isAiFormat = format === 'markdown' || format === 'json';
+  const isDigest = format === 'weekly-digest';
+
+  const onFormatChange = (next: ExportFormat) => {
+    setFormat(next);
+    if (next === 'weekly-digest' && preset !== 'this-week' && preset !== 'custom') {
+      setPreset('this-week');
+    }
+  };
 
   const rangeLabel = useMemo(() => {
     if (preset !== 'custom') return PRESETS.find((p) => p.id === preset)!.label;
@@ -112,13 +120,18 @@ export function ExportForm({ onArtifact }: Props) {
       <div className="space-y-3 rounded-lg border border-border bg-bg-elev-1 p-3">
         <div className="space-y-1.5">
           <Label htmlFor="format">Format</Label>
-          <Select id="format" value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
+          <Select id="format" value={format} onChange={(e) => onFormatChange(e.target.value as ExportFormat)}>
             {Object.entries(FORMAT_LABELS).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>
             ))}
           </Select>
+          {isDigest && (
+            <p className="text-xs text-fg-subtle">
+              Compact week-over-week summary tuned for pasting into your AI of choice.
+            </p>
+          )}
         </div>
         {isAiFormat && (
           <>

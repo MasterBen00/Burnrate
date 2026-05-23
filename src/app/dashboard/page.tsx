@@ -45,7 +45,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
   const preset = parsePreset(sp.range);
   const custom = parseCustom(sp.from, sp.to);
-  const range = resolvePeriod(preset, custom);
+  // When the user clicks "Custom" the URL becomes ?range=custom before they pick
+  // dates. Keep the UI on Custom (so date inputs render) but compute data with the
+  // default range until both dates exist.
+  const effectivePreset = preset === 'custom' && !custom ? DEFAULT_PERIOD : preset;
+  const range = resolvePeriod(effectivePreset, custom);
 
   const [data, accountsLite, allCategories] = await Promise.all([
     loadDashboard(range),
@@ -72,7 +76,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
       </header>
 
       <section className="mb-8">
-        <MetricsCards metrics={data.metrics} currency={currency} />
+        <MetricsCards metrics={data.metrics} currency={currency} cashflow={data.cashflow.points} />
       </section>
 
       <section className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">

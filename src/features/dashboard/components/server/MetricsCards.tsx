@@ -1,10 +1,13 @@
 import { Card, CardContent } from '@/components/ui/card';
+import { Sparkline } from '@/components/ui/sparkline';
 import { formatMoneyDisplay } from '@/core/lib/money';
+import type { CashflowPoint } from '@/core/analytics/metrics/cashflow';
 import type { DashboardMetrics } from '@/features/dashboard/dto';
 
 type Props = {
   metrics: DashboardMetrics;
   currency: string;
+  cashflow: CashflowPoint[];
 };
 
 function pct(v: number | null): { value: string; hint?: string } {
@@ -29,15 +32,34 @@ function runwayDays(v: number | null): {
   return { value: String(days), percent: Math.min(100, Math.max(6, (days / 120) * 100)), tone, label };
 }
 
-export function MetricsCards({ metrics, currency }: Props) {
+export function MetricsCards({ metrics, currency, cashflow }: Props) {
   const runway = runwayDays(metrics.runwayMonths);
   const savings = pct(metrics.savingsRate);
   const disc = pct(metrics.discretionaryRatio);
-  const secondaryItems: { label: string; value: string; hint?: string }[] = [
-    { label: 'Monthly burn', value: formatMoneyDisplay(metrics.monthlyBurn, currency), hint: 'daily x 30' },
+
+  const outSeries = cashflow.map((p) => p.out);
+  const inSeries = cashflow.map((p) => p.in);
+
+  const secondaryItems: {
+    label: string;
+    value: string;
+    hint?: string;
+    spark?: { values: number[]; tone: 'danger' | 'positive' | 'muted' };
+  }[] = [
+    {
+      label: 'Monthly burn',
+      value: formatMoneyDisplay(metrics.monthlyBurn, currency),
+      hint: 'daily x 30',
+      spark: { values: outSeries, tone: 'danger' },
+    },
     { label: 'Savings rate', value: savings.value, hint: savings.hint ?? 'income minus spend' },
     { label: 'Discretionary', value: disc.value, hint: disc.hint ?? 'of qualifying spend' },
-    { label: 'Income', value: formatMoneyDisplay(metrics.income, currency), hint: 'in range' },
+    {
+      label: 'Income',
+      value: formatMoneyDisplay(metrics.income, currency),
+      hint: 'in range',
+      spark: { values: inSeries, tone: 'positive' },
+    },
   ];
 
   const badgeToneClass: Record<typeof runway.tone, string> = {
@@ -93,9 +115,12 @@ export function MetricsCards({ metrics, currency }: Props) {
               </p>
               <p className="text-xs text-muted-foreground">avg spend / day in range</p>
             </div>
-            <p className="numeric truncate text-2xl font-semibold leading-none text-foreground sm:text-3xl">
-              {formatMoneyDisplay(metrics.dailyBurn, currency)}
-            </p>
+            <div className="flex items-baseline gap-3 sm:flex-row-reverse">
+              <p className="numeric truncate text-2xl font-semibold leading-none text-foreground sm:text-3xl">
+                {formatMoneyDisplay(metrics.dailyBurn, currency)}
+              </p>
+              <Sparkline values={outSeries} tone="danger" width={72} height={22} className="shrink-0" />
+            </div>
           </CardContent>
         </Card>
 
@@ -103,9 +128,20 @@ export function MetricsCards({ metrics, currency }: Props) {
           {secondaryItems.map((it) => (
             <Card key={it.label} className="group px-4 py-3 transition-colors hover:bg-bg-elev-3">
               <CardContent className="flex min-h-24 flex-col justify-between gap-2 p-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  {it.label}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    {it.label}
+                  </p>
+                  {it.spark && (
+                    <Sparkline
+                      values={it.spark.values}
+                      tone={it.spark.tone}
+                      width={48}
+                      height={16}
+                      className="opacity-80"
+                    />
+                  )}
+                </div>
                 <div>
                   <p className="numeric text-lg font-semibold text-foreground">{it.value}</p>
                   {it.hint && <p className="mt-0.5 text-[11px] text-muted-foreground">{it.hint}</p>}
