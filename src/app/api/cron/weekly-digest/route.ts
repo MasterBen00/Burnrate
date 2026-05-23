@@ -11,6 +11,7 @@ import { buildAnalysisBundle } from '@/core/exports/analyzers/analysisBundle';
 import { formatWeeklyDigest } from '@/core/exports/formatters/weeklyDigest';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
 import { nowIso } from '@/core/lib/dates';
+import { tagsByTransactionIds } from '@/features/tags/queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +67,14 @@ export async function GET(request: Request) {
     const rules: RecurringRule[] = ruleRows.map((r) => RecurringRuleSchema.parse(r));
 
     const currency = acct[0]?.currency ?? DEFAULT_CURRENCY;
+    const inRangeIds = tx
+      .filter((t) => t.occurredAt >= rangeStart && t.occurredAt <= rangeEnd)
+      .map((t) => t.id);
+    const tagMap = await tagsByTransactionIds(user.id, inRangeIds);
+    const tagsByTransactionId: Record<string, string[]> = {};
+    for (const [txId, tagsList] of tagMap.entries()) {
+      tagsByTransactionId[txId] = tagsList.map((t) => t.name);
+    }
     const bundle = buildAnalysisBundle({
       transactions: tx,
       accounts: acct,
@@ -75,6 +84,7 @@ export async function GET(request: Request) {
       generatedAt: nowIso(),
       currency,
       timezone: DEFAULT_TIMEZONE,
+      tagsByTransactionId,
     });
 
     const digest = formatWeeklyDigest(bundle);

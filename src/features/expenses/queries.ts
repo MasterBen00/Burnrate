@@ -1,7 +1,7 @@
 import 'server-only';
-import { and, desc, eq, gte, like, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, like, lte, sql } from 'drizzle-orm';
 import { db } from '@/core/db/client';
-import { transactions, accounts, categories } from '@/core/db/schema';
+import { transactions, accounts, categories, transactionTags } from '@/core/db/schema';
 import { TransactionSchema, type Transaction } from '@/core/domain/transaction';
 import type { HistoryFilters } from './dto';
 
@@ -32,6 +32,18 @@ export async function transactionsFiltered(
   if (filters.categoryId) conds.push(eq(transactions.categoryId, filters.categoryId));
   if (filters.kind) conds.push(eq(transactions.kind, filters.kind as Transaction['kind']));
   if (filters.q) conds.push(like(transactions.note, `%${filters.q}%`));
+
+  // Tag filter: AND-of-tags semantics. We require a transaction to carry ALL
+  // selected tags, achieved by IN + GROUP BY HAVING count = N.
+  if (filters.tagIds && filters.tagIds.length > 0) {
+    const sub = db
+      .select({ transactionId: transactionTags.transactionId })
+      .from(transactionTags)
+      .where(and(eq(transactionTags.userId, userId), inArray(transactionTags.tagId, filters.tagIds)))
+      .groupBy(transactionTags.transactionId)
+      .having(sql`count(*) = ${filters.tagIds.length}`);
+    conds.push(inArray(transactions.id, sub));
+  }
 
   const where = conds.length > 0 ? and(...conds) : undefined;
   const limit = filters.limit ?? 25;

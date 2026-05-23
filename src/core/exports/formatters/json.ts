@@ -73,7 +73,7 @@ export function formatJson(bundle: AnalysisBundle, options: JsonOptions): { cont
       total: c.total,
       percentOfSpend: c.percentOfSpend,
     })),
-    topTransactions: bundle.current.topTransactions.map(stripTransaction),
+    topTransactions: bundle.current.topTransactions.map((t) => stripTransaction(t, bundle.tagsByTransactionId)),
     cashflow: {
       unit: bundle.current.cashflow.unit,
       points: bundle.current.cashflow.points,
@@ -104,7 +104,7 @@ export function formatJson(bundle: AnalysisBundle, options: JsonOptions): { cont
       detail: a.detail,
     })),
     behavioral: [], // Phase 3
-    transactions: bundle.rawTransactions.map(stripTransaction),
+    transactions: bundle.rawTransactions.map((t) => stripTransaction(t, bundle.tagsByTransactionId)),
     prompts: buildPrompts(bundle, options.intent).map((p) => ({
       id: p.id,
       title: p.title,
@@ -124,9 +124,10 @@ function finiteOrNull(n: number | null): number | null {
 }
 
 /**
- * Strip transaction down to the JSON schema's canonical key order.
+ * Strip transaction down to the JSON schema's canonical key order. Adds tag
+ * names (no internal ids) if provided.
  */
-function stripTransaction(t: Transaction) {
+function stripTransaction(t: Transaction, tagsByTransactionId: Record<string, string[]>) {
   return {
     id: t.id,
     kind: t.kind,
@@ -141,6 +142,7 @@ function stripTransaction(t: Transaction) {
     occurredAt: t.occurredAt,
     timezone: t.timezone,
     sourceRuleId: t.sourceRuleId,
+    tags: tagsByTransactionId[t.id] ?? [],
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
   };

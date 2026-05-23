@@ -78,6 +78,7 @@ const BUNDLE: AnalysisBundle = {
   ],
   recurring: [],
   anomalies: [],
+  tagsByTransactionId: {},
   rawTransactions: [
     tx({ id: 'tx-1', occurredAt: '2026-05-10T12:00:00.000Z' }),
     tx({ id: 'tx-2', occurredAt: '2026-05-20T12:00:00.000Z' }),

@@ -7,6 +7,7 @@ import {
   type QuickAddRecurringRule,
   type EditInitialValues,
 } from './QuickAddForm';
+import type { Tag } from '@/core/domain/tag';
 
 type Props = {
   transactionId: string;
@@ -15,9 +16,20 @@ type Props = {
   initialValues: EditInitialValues;
   recurringRules: QuickAddRecurringRule[];
   userId: string;
+  availableTags?: Tag[];
+  initialTagIds?: string[];
 };
 
-export function EditTransactionClient({ transactionId, accounts, categories, initialValues, recurringRules, userId }: Props) {
+export function EditTransactionClient({
+  transactionId,
+  accounts,
+  categories,
+  initialValues,
+  recurringRules,
+  userId,
+  availableTags,
+  initialTagIds,
+}: Props) {
   return (
     <QuickAddForm
       accounts={accounts}
@@ -30,6 +42,8 @@ export function EditTransactionClient({ transactionId, accounts, categories, ini
       editInitialValues={initialValues}
       recurringRules={recurringRules}
       userId={userId}
+      availableTags={availableTags}
+      initialTagIds={initialTagIds}
     />
   );
 }

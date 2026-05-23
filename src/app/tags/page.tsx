@@ -2,6 +2,7 @@ import { NavBar } from '@/app/_components/NavBar';
 import { requireUser } from '@/core/auth/session';
 import { listTags } from '@/features/tags/queries';
 import { TagsManager } from '@/features/tags/components/client/TagsManager';
+import { TagActivity } from '@/features/tags/components/server/TagActivity';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,10 @@ export default async function TagsPage() {
           <em> tax-deductible</em>, <em>side hustle</em>. Attach them from the Quick-add form.
         </p>
       </header>
-      <TagsManager initialTags={tags} />
+      <div className="space-y-6">
+        <TagsManager initialTags={tags} />
+        <TagActivity userId={user.id} tags={tags} />
+      </div>
     </main>
   );
 }

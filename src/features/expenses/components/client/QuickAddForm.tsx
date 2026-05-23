@@ -204,6 +204,11 @@ export function QuickAddForm({
             timezone: DEFAULT_TIMEZONE,
             sourceRuleId: stampedSourceRuleId,
           });
+          try {
+            await setTransactionTags({ transactionId, tagIds: selectedTagIds });
+          } catch {
+            // tag attach failure shouldn't block the update path
+          }
           invalidateSync();
           router.push('/transactions');
         } else {
@@ -390,19 +395,17 @@ export function QuickAddForm({
         </div>
       </div>
 
-      {mode === 'create' ? (
-        <div className="space-y-1.5">
-          <Label className="flex items-center gap-1.5">
-            <span>Tags</span>
-            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
-          </Label>
-          <TagPicker
-            availableTags={availableTags}
-            selectedIds={selectedTagIds}
-            onChange={setSelectedTagIds}
-          />
-        </div>
-      ) : null}
+      <div className="space-y-1.5">
+        <Label className="flex items-center gap-1.5">
+          <span>Tags</span>
+          <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+        </Label>
+        <TagPicker
+          availableTags={availableTags}
+          selectedIds={selectedTagIds}
+          onChange={setSelectedTagIds}
+        />
+      </div>
 
       <div className="flex items-center gap-3">
         <Button

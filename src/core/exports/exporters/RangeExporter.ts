@@ -40,6 +40,7 @@ export type ExporterInput = {
   accounts: readonly Account[];
   categories: readonly Category[];
   recurringRules?: readonly RecurringRule[];
+  tagsByTransactionId?: Record<string, string[]>;
 };
 
 /**
@@ -58,6 +59,7 @@ export async function runRangeExporter(input: ExporterInput): Promise<ExportArti
     generatedAt: input.request.generatedAt,
     currency: input.request.currency,
     timezone: input.request.timezone,
+    tagsByTransactionId: input.tagsByTransactionId,
   });
 
   if (input.request.format === 'markdown') {

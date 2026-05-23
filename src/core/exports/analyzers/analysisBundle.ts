@@ -43,6 +43,7 @@ export type AnalysisBundle = {
   recurring: RecurringMatch[];
   anomalies: Anomaly[];
   rawTransactions: Transaction[]; // sorted (occurredAt ASC, id ASC) restricted to range
+  tagsByTransactionId: Record<string, string[]>; // tag names per transaction id
   meta: {
     currency: string;
     timezone: string;
@@ -74,10 +75,13 @@ export type BuildBundleInput = {
   generatedAt: string;
   currency: string;
   timezone: string;
+  /** Map of transaction id -> tag names. Empty by default. */
+  tagsByTransactionId?: Record<string, string[]>;
 };
 
 export function buildAnalysisBundle(input: BuildBundleInput): AnalysisBundle {
   const { transactions, accounts, categories, recurringRules, range, generatedAt, currency, timezone } = input;
+  const tagsByTransactionId = input.tagsByTransactionId ?? {};
 
   const earliest = transactions.reduce<string | null>(
     (min, t) => (min === null || t.occurredAt < min ? t.occurredAt : min),
@@ -144,6 +148,7 @@ export function buildAnalysisBundle(input: BuildBundleInput): AnalysisBundle {
     recurring,
     anomalies,
     rawTransactions,
+    tagsByTransactionId,
     meta: {
       currency,
       timezone,

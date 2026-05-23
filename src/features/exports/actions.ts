@@ -12,6 +12,7 @@ import { ExportRequestSchema, type ExportRequest } from './dto';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
 import { nowIso } from '@/core/lib/dates';
 import { requireActionUser } from '@/core/auth/session';
+import { tagsByTransactionIds } from '@/features/tags/queries';
 
 /**
  * Server action: load DB data, hand to the pure exporter, return the artifact.
@@ -33,6 +34,16 @@ export async function generateExport(input: ExportRequest): Promise<ExportArtifa
   const cat: Category[] = categoryRows.map((r) => CategorySchema.parse(r));
   const rules: RecurringRule[] = ruleRows.map((r) => RecurringRuleSchema.parse(r));
 
+  // Pre-fetch tag names per transaction (only for tx in the requested range).
+  const inRangeIds = tx
+    .filter((t) => t.occurredAt >= request.range.start && t.occurredAt <= request.range.end)
+    .map((t) => t.id);
+  const tagMap = await tagsByTransactionIds(user.id, inRangeIds);
+  const tagsByTransactionId: Record<string, string[]> = {};
+  for (const [txId, tags] of tagMap.entries()) {
+    tagsByTransactionId[txId] = tags.map((tag) => tag.name);
+  }
+
   const currency = acct[0]?.currency ?? DEFAULT_CURRENCY;
 
   return await runRangeExporter({
@@ -49,5 +60,6 @@ export async function generateExport(input: ExportRequest): Promise<ExportArtifa
     accounts: acct,
     categories: cat,
     recurringRules: rules,
+    tagsByTransactionId,
   });
 }

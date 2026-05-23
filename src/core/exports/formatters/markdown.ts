@@ -302,7 +302,7 @@ function section10RawTransactions(bundle: AnalysisBundle): string {
     '## 10. Raw Transactions',
     '',
     '```',
-    'date|time|amount|currency|kind|category|account|note',
+    'date|time|amount|currency|kind|category|account|note|tags',
     ...bundle.rawTransactions.map((t) => rawRow(t, bundle)),
     '```',
   ];
@@ -330,8 +330,17 @@ function section11Prompts(bundle: AnalysisBundle, intent: PromptIntent): string 
 
 // ---------- Row helpers ----------
 
+function tagsSuffix(bundle: AnalysisBundle, txId: string): string {
+  const tags = bundle.tagsByTransactionId[txId] ?? [];
+  if (tags.length === 0) return '';
+  return ' ' + tags.map((t) => `#${t.replace(/\s+/g, '_')}`).join(' ');
+}
+
 function txRow(t: Transaction, bundle: AnalysisBundle): string {
-  return `| ${formatDateOnly(t.occurredAt)} | ${formatMoneyExport(t.amount, t.currency)} | ${nameFor(t.categoryId, bundle, 'categories')} | ${nameFor(t.accountId, bundle, 'accounts')} | ${(t.note ?? '').replace(/\|/g, '\\|')} |`;
+  const note = (t.note ?? '').replace(/\|/g, '\\|');
+  const tagPart = tagsSuffix(bundle, t.id);
+  const noteCell = (note + tagPart).trim() || '—';
+  return `| ${formatDateOnly(t.occurredAt)} | ${formatMoneyExport(t.amount, t.currency)} | ${nameFor(t.categoryId, bundle, 'categories')} | ${nameFor(t.accountId, bundle, 'accounts')} | ${noteCell} |`;
 }
 
 function rawRow(t: Transaction, bundle: AnalysisBundle): string {
@@ -339,7 +348,9 @@ function rawRow(t: Transaction, bundle: AnalysisBundle): string {
   const time = t.occurredAt.slice(11, 16);
   const category = nameFor(t.categoryId, bundle, 'categories');
   const account = nameFor(t.accountId, bundle, 'accounts');
-  return `${date}|${time}|${t.amount}|${t.currency}|${t.kind}|${category}|${account}|${(t.note ?? '').replace(/[|\n]/g, ' ')}`;
+  const note = (t.note ?? '').replace(/[|\n]/g, ' ');
+  const tags = (bundle.tagsByTransactionId[t.id] ?? []).join(',');
+  return `${date}|${time}|${t.amount}|${t.currency}|${t.kind}|${category}|${account}|${note}|${tags}`;
 }
 
 function nameFor(id: string | null, bundle: AnalysisBundle, kind: 'categories' | 'accounts'): string {
