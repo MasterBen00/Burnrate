@@ -46,7 +46,7 @@ export function formatMoneyDisplay(minor: number, currency: string, locale = 'en
   const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
-    minimumFractionDigits: currency === 'JPY' ? 0 : 0, // BDT typically displayed without decimals
+    minimumFractionDigits: currency === 'JPY' ? 0 : 2,
     maximumFractionDigits: currency === 'JPY' ? 0 : 2,
   });
   return formatter.format(major);
