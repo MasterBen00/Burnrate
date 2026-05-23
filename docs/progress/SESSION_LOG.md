@@ -8,6 +8,7 @@ YYYY-MM-DD - <task> - <one-sentence outcome>
 
 ---
 
+- 2026-05-24 - Session 20 production deploy - Burnrate deployed to Vercel against Turso production database; all 10 routes smoke-tested live. Post-deploy observation window (criteria 4 + 5) starts today, ends 2026-06-23.
 - 2026-05-24 - Session 19 polish + projection + weekly digest - Sparklines on KPI cards, top-tx magnitude bars, first-run welcome, settings/accounts polish, Quick Add success microinteraction, savings-rate overflow guard, dashboard custom-range crash fix, native date input dark mode, weekly-digest export format, forward balance projection analyzer + chart + 10 tests.
 - 2026-05-23 - Next.js learning guide - Expanded the from-scratch guide into a comprehensive 60-section Next.js learning path with a React bridge, feature walkthrough, and professional decision trees.
 - 2026-05-23 - F006 recurring rules - Completed rule management, transaction linking, recurring export section 7, JSON recurring output, and recurringRatio with full verification passing.
