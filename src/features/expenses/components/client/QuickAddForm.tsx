@@ -200,6 +200,7 @@ export function QuickAddForm({
             sourceRuleId: stampedSourceRuleId,
           });
           invalidateSync();
+          router.refresh();
           if (typeof window !== 'undefined') {
             localStorage.setItem(LAST_USED_ACCOUNT_KEY, values.accountId);
             if (values.kind !== 'transfer' && values.categoryId) {

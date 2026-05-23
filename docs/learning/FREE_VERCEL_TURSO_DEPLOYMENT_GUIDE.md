@@ -1,1096 +1,460 @@
-# Free Deployment Guide: Burnrate on Vercel + Turso
+# Deploy Burnrate to Vercel + Turso (Free)
 
-**Audience:** You know little about deployment and want a step-by-step guide for this exact app.
+**You are here:** branch `feat/pre-deploy-complete`, build is green (tsc, lint, 82 Vitest tests, `next build`), and you want this in production today.
 
-**Goal:** Deploy Burnrate for free using:
+**End state:** `https://burnrate-<you>.vercel.app` serving the app, backed by a free Turso libSQL database, auto-deploying from `master`.
 
-- **Vercel** for hosting the Next.js app.
-- **Turso** for the production libSQL database.
-- **Drizzle Kit** for database migrations.
-- **GitHub** as the deployment source.
+**Time budget:** ~45 minutes if nothing goes wrong.
 
-This guide assumes you are deploying your own personal single-user Burnrate instance.
+Follow the steps in order. Do not skip. Each step has a clear pass/fail signal.
 
 ---
 
-## 0. What You Are Deploying
+## Step 0 — One-time accounts (5 min)
 
-Burnrate has two main production pieces:
+Create these once if you don't have them. All free.
 
-```txt
-Browser
-  -> Vercel-hosted Next.js app
-      -> server actions / server components
-          -> Turso production database
-```
+1. **GitHub** — <https://github.com/signup>
+2. **Vercel** — <https://vercel.com/signup> → sign in with GitHub.
+3. **Turso** — <https://turso.tech> → sign in with GitHub.
 
-Locally, you may use:
-
-```txt
-TURSO_DATABASE_URL=file:./dev.db
-```
-
-In production, you will use a real Turso URL:
-
-```txt
-TURSO_DATABASE_URL=libsql://...
-TURSO_AUTH_TOKEN=...
-```
-
-Important:
-
-`dev.db` is local only. Vercel cannot use your local `dev.db` file as a production database.
+Keep a password manager open. You will paste one secret token later.
 
 ---
 
-## 1. Accounts You Need
+## Step 1 — Decide on one package manager (2 min)
 
-Create these accounts first:
+This repo currently has **both** `package-lock.json` and `pnpm-lock.yaml` committed. Vercel will pick one of them and you don't want a surprise.
 
-1. GitHub
-2. Vercel
-3. Turso
+You've been running `npm run …` in every session. Stick with npm. Delete the pnpm lockfile:
 
-Recommended:
-
-- Use the same GitHub account for your code and Vercel import.
-- Use a password manager for all tokens.
-
-Official docs:
-
-- Vercel Next.js docs: <https://vercel.com/docs/frameworks/nextjs>
-- Vercel environment variables: <https://vercel.com/docs/projects/environment-variables>
-- Turso quickstart: <https://docs.turso.tech/quickstart>
-- Turso Next.js guide: <https://docs.turso.tech/sdk/ts/guides/nextjs>
-- Turso Drizzle guide: <https://docs.turso.tech/sdk/ts/orm/drizzle>
-
----
-
-## 2. Deployment Overview
-
-You will do this:
-
-```txt
-1. Verify local app builds.
-2. Commit code to Git.
-3. Push to GitHub.
-4. Create Turso production database.
-5. Create Turso database token.
-6. Put Turso env vars in Vercel.
-7. Run Drizzle migration against Turso.
-8. Import GitHub repo into Vercel.
-9. Deploy.
-10. Smoke test.
+```powershell
+Remove-Item pnpm-lock.yaml
 ```
 
-Do not skip the smoke test.
+Verify only one lockfile remains:
+
+```powershell
+Get-ChildItem *lock*
+```
+
+**Pass:** only `package-lock.json` is listed. **Fail:** both still listed → re-run the delete.
 
 ---
 
-## 3. Local Preflight Checklist
+## Step 2 — Final local sanity check (3 min)
 
-Run these from the project root:
-
-```bash
+```powershell
 npm run typecheck
 npm run lint
 npm run test
 npm run build
 ```
 
-Expected:
+**Pass:**
+- TypeScript: no errors.
+- ESLint: no errors.
+- Vitest: **82 passing** (post-F006).
+- `next build`: "Compiled successfully" and prints routes including `/`, `/transactions`, `/transactions/[id]/edit`, `/dashboard`, `/accounts`, `/categories`, `/recurring`, `/exports`, `/settings`, `/api/health`.
 
-- TypeScript passes.
-- Lint passes.
-- Tests pass.
-- Production build passes.
-
-If any fail, fix before deploying.
-
-For this app, a good current expected test result is:
-
-```txt
-55 tests passing
-```
-
-Build should show routes like:
-
-```txt
-/dashboard
-/accounts
-/categories
-/exports
-/settings
-/transactions
-```
+**Fail:** stop. Fix locally. Do not deploy a red build.
 
 ---
 
-## 4. Check Environment Files
+## Step 3 — Commit and push the branch (3 min)
 
-Open:
+You have one dirty file (`public/sw.js`) and the deleted `pnpm-lock.yaml`. Review and commit:
 
-```txt
-.env.example
-```
-
-It currently expects:
-
-```txt
-TURSO_DATABASE_URL=
-TURSO_AUTH_TOKEN=
-NEXT_PUBLIC_APP_NAME=Burnrate
-NEXT_PUBLIC_BUILD_VERSION=dev
-```
-
-Meaning:
-
-| Variable | Secret? | Used by | Meaning |
-|---|---:|---|---|
-| `TURSO_DATABASE_URL` | no-ish, but keep private | server | Turso/libSQL database URL |
-| `TURSO_AUTH_TOKEN` | yes | server | token that allows DB access |
-| `NEXT_PUBLIC_APP_NAME` | no | browser/server | public app name |
-| `NEXT_PUBLIC_BUILD_VERSION` | no | browser/server | public build label |
-
-Important:
-
-Only variables beginning with `NEXT_PUBLIC_` are safe to expose to the browser.
-
-Never create:
-
-```txt
-NEXT_PUBLIC_TURSO_AUTH_TOKEN
-```
-
-That would leak your database token to users.
-
----
-
-## 5. GitHub Preparation
-
-### 5.1 Check Git Status
-
-```bash
+```powershell
 git status
+git diff public/sw.js
 ```
 
-You want to know exactly what will be committed.
+If `public/sw.js` is a build artifact you don't want to commit, restore it:
 
-This repo may have many uncommitted changes from the build sessions. Review before committing:
-
-```bash
-git diff --stat
+```powershell
+git checkout -- public/sw.js
 ```
 
-### 5.2 Commit Your Work
+Stage the lockfile deletion and any intentional changes, then commit:
 
-Example:
-
-```bash
-git add .
-git commit -m "feat: prepare burnrate for deploy"
-```
-
-If you do not want to commit everything, stage carefully:
-
-```bash
-git add src docs package.json pnpm-lock.yaml next.config.ts
-git status
-git commit -m "feat: prepare burnrate for deploy"
-```
-
-### 5.3 Push To GitHub
-
-If the branch already exists:
-
-```bash
-git push
-```
-
-If new branch:
-
-```bash
+```powershell
+git add -A
+git commit -m "chore: prep for vercel deploy (drop pnpm lockfile)"
 git push -u origin feat/pre-deploy-complete
 ```
 
-### 5.4 Merge To Main Branch
+**Pass:** `git push` reports the branch is on the remote.
 
-Your existing docs mention `master`; some repos use `main`.
+---
 
-Check current branches:
+## Step 4 — Merge to `master` (2 min)
 
-```bash
-git branch
-```
+Vercel will watch `master` as the production branch.
 
-If your production branch is `master`, merge there.
-
-Example:
-
-```bash
+```powershell
 git checkout master
 git pull
 git merge feat/pre-deploy-complete
 git push
 ```
 
-If your production branch is `main`, use `main` instead.
+**Pass:** `master` on GitHub now contains your latest commits.
 
 ---
 
-## 6. Install Turso CLI
+## Steps 5–7 — Two paths: CLI or Web UI
 
-You need the Turso CLI to create the database and token.
+You can set up the Turso database **either** with the CLI (Steps 5A–7A) **or** with the Turso web dashboard (Steps 5B–7B). Both end with the same two values in your clipboard: a database URL and an auth token.
 
-Official Turso docs list installation options here:
+- **CLI path** is faster if you'll script anything later or want to inspect the DB from your terminal with `turso db shell`.
+- **Web UI path** skips the CLI install and works entirely in the browser. Recommended if you just want to ship.
 
-<https://docs.turso.tech/quickstart>
+Either way, **Step 8 onward is identical** — `npm run db:migrate` only needs the env vars, not the Turso CLI.
 
-### Windows PowerShell
+---
 
-Turso currently documents a PowerShell install path for Turso Database tooling, and the Cloud CLI docs commonly use platform-specific installs.
+### Path A — CLI (Steps 5A–7A)
 
-Use the official Turso docs for the latest Windows command. If available for your CLI version, it may look like:
+## Step 5A — Install the Turso CLI (3 min)
+
+**Windows PowerShell** (run as your regular user, **not** as admin):
 
 ```powershell
-irm https://github.com/tursodatabase/turso/releases/latest/download/turso_cli-installer.ps1 | iex
+irm get.tur.so/install.ps1 | iex
 ```
 
-After install, close and reopen your terminal, then check:
+Close and reopen PowerShell, then check:
 
-```bash
+```powershell
 turso --version
 ```
 
-If `turso` is not recognized:
-
-- restart terminal
-- check PATH
-- use WSL if needed
-- download the executable manually from Turso releases if the installer fails
+**Pass:** prints a version string.
+**Fail:** the installer wrote to `%USERPROFILE%\.turso\` but didn't update PATH. Add `%USERPROFILE%\.turso` to your user PATH, or use the full path `& "$env:USERPROFILE\.turso\turso.exe" --version`.
 
 ---
 
-## 7. Login To Turso
+## Step 6A — Log in to Turso (1 min)
 
-Run:
-
-```bash
-turso auth signup
-```
-
-or if you already have an account:
-
-```bash
+```powershell
 turso auth login
 ```
 
-This opens a browser login/signup flow.
+A browser opens — sign in with GitHub.
 
 Verify:
 
-```bash
-turso org list
+```powershell
+turso auth whoami
 ```
 
-If you see your account/org, authentication works.
+**Pass:** prints your Turso username.
 
 ---
 
-## 8. Create Production Turso Database
+## Step 7A — Create the production database (1 min)
 
-Choose a database name.
-
-Recommended:
-
-```txt
-burnrate-prod
-```
-
-Create it:
-
-```bash
+```powershell
 turso db create burnrate-prod
 ```
 
-Show details:
+Get its URL:
 
-```bash
-turso db show burnrate-prod
-```
-
-Get the database URL:
-
-```bash
+```powershell
 turso db show --url burnrate-prod
 ```
 
-It should look like:
+**Copy this value.** It looks like `libsql://burnrate-prod-<you>.turso.io`. This is your `TURSO_DATABASE_URL`.
 
-```txt
-libsql://burnrate-prod-yourname.turso.io
-```
+Create an auth token (long-lived, no expiry — simpler for a personal app):
 
-Save this as:
-
-```txt
-TURSO_DATABASE_URL
-```
-
----
-
-## 9. Create Turso Auth Token
-
-Create a token:
-
-```bash
+```powershell
 turso db tokens create burnrate-prod
 ```
 
-It prints a long token.
+**Copy this long string.** This is your `TURSO_AUTH_TOKEN`. Treat it like a password — never commit it, never paste it in chat, never prefix it with `NEXT_PUBLIC_`.
 
-Save this as:
-
-```txt
-TURSO_AUTH_TOKEN
-```
-
-Important:
-
-- Treat it like a password.
-- Do not commit it.
-- Do not paste it into public chat.
-- Do not prefix it with `NEXT_PUBLIC_`.
-
-Optional token expiration:
-
-Turso supports token expiration flags. For a personal app, a long-lived token is simpler, but if you use an expiring token, remember you must rotate it in Vercel before it expires.
+**Skip Path B and jump to Step 8.**
 
 ---
 
-## 10. Test Turso Credentials Locally
+### Path B — Web UI (Steps 5B–7B)
 
-Temporarily update `.env.local`:
+## Step 5B — Open the Turso dashboard (1 min)
 
-```txt
-TURSO_DATABASE_URL=libsql://...
-TURSO_AUTH_TOKEN=...
-NEXT_PUBLIC_APP_NAME=Burnrate
-NEXT_PUBLIC_BUILD_VERSION=local-prod-test
-```
+Go to <https://app.turso.tech> and sign in with GitHub. If this is your first visit, accept the default organization name (Turso uses your GitHub handle).
 
-Then run:
+**Pass:** you see the dashboard with a left-side nav (Databases, Groups, Settings).
 
-```bash
-npm run db:migrate
-```
+## Step 6B — Create the database (1 min)
 
-This applies Drizzle migrations to the Turso production database.
+1. Click **Create Database** (or **+ New** → **Database**).
+2. **Name:** `burnrate-prod`.
+3. **Group:** leave the default (`default`).
+4. **Location:** pick the region closest to you (e.g. `fra` for Europe, `iad` for US East). Latency only matters for reads; the choice is not load-bearing for a single-user app.
+5. Click **Create**.
 
-If migration succeeds, your app schema exists in Turso.
+After ~10 seconds the database appears in the list. Click into it.
 
-If migration fails:
-
-1. Check `TURSO_DATABASE_URL`.
-2. Check `TURSO_AUTH_TOKEN`.
-3. Make sure token belongs to the same DB.
-4. Make sure `.env.local` was saved.
-5. Check `drizzle.config.ts`.
-
-Burnrate's `drizzle.config.ts` loads:
+On the database detail page, find the **Connection** or **Database URL** section. Copy the URL — it looks like:
 
 ```txt
-.env.local
-.env
+libsql://burnrate-prod-<you>.turso.io
 ```
 
-So `.env.local` should work.
+This is your `TURSO_DATABASE_URL`.
+
+**Pass:** the URL is on your clipboard.
+
+## Step 7B — Create an auth token (1 min)
+
+Still on the database detail page, find the **Tokens** tab (sometimes labeled **Database Tokens** or under a **…** menu).
+
+1. Click **Create Token** (or **Generate Token**).
+2. **Expiration:** choose **Never** (simplest for a personal app). If your UI only offers a duration, pick the longest available and put a calendar reminder to rotate before expiry.
+3. **Permissions / Scope:** **Full Access** (read + write). This is the token your server actions will use.
+4. Click **Create**.
+
+The token is shown **exactly once**. Copy the entire string immediately.
+
+This is your `TURSO_AUTH_TOKEN`. Treat it like a password — never commit it, never paste it in chat, never prefix it with `NEXT_PUBLIC_`.
+
+**Pass:** both values (URL from 6B, token from 7B) are saved somewhere safe.
+
+> Verification later (Step 13) uses the CLI's `turso db shell`. If you stay fully on the Web UI, use the dashboard's **SQL Console** (or **Edge / Outerbase Console**) on the database detail page instead — paste the same `SELECT COUNT(*)` queries there.
 
 ---
 
-## 11. Optional: Inspect Production Database
+## Step 8 — Run the schema migration against production (3 min)
 
-Open Turso shell:
+You will point your local `.env.local` at the production DB **only long enough to apply migrations**, then revert.
 
-```bash
-turso db shell burnrate-prod
+Back up your current local env file first:
+
+```powershell
+Copy-Item .env.local .env.local.backup
 ```
 
-List tables:
-
-```sql
-.tables
-```
-
-You should see Burnrate tables such as:
+Open `.env.local` and replace its contents with:
 
 ```txt
-accounts
-categories
-transactions
-...
-```
-
-Exit:
-
-```sql
-.quit
-```
-
-You can also use Drizzle Studio:
-
-```bash
-npm run db:studio
-```
-
-Use this carefully against production.
-
----
-
-## 12. Vercel: Import The GitHub Repo
-
-Go to:
-
-<https://vercel.com/new>
-
-Steps:
-
-1. Sign in with GitHub.
-2. Click **Add New Project**.
-3. Import your Burnrate GitHub repository.
-4. Vercel should detect **Next.js** automatically.
-
-Expected build settings:
-
-| Setting | Value |
-|---|---|
-| Framework Preset | Next.js |
-| Build Command | `npm run build` or auto-detected |
-| Output Directory | default |
-| Install Command | auto-detected |
-| Root Directory | project root |
-
-This repo has both `package-lock.json` and `pnpm-lock.yaml` history in the working tree. Vercel chooses package manager based on lockfiles.
-
-Recommendation:
-
-- Use one package manager consistently.
-- Since this repo has a tracked `pnpm-lock.yaml`, prefer pnpm if you keep it.
-- If Vercel asks, set install/build commands explicitly:
-
-```txt
-Install Command: pnpm install --frozen-lockfile
-Build Command: pnpm build
-```
-
-But `package.json` scripts also work with npm:
-
-```txt
-Build Command: npm run build
-```
-
-Choose the package manager matching the lockfile you commit.
-
----
-
-## 13. Add Environment Variables In Vercel
-
-In the Vercel project import screen or later in:
-
-```txt
-Project -> Settings -> Environment Variables
-```
-
-Add:
-
-```txt
-TURSO_DATABASE_URL=libsql://...
-TURSO_AUTH_TOKEN=...
+TURSO_DATABASE_URL=libsql://burnrate-prod-<you>.turso.io
+TURSO_AUTH_TOKEN=<paste the long token from Step 7>
 NEXT_PUBLIC_APP_NAME=Burnrate
 NEXT_PUBLIC_BUILD_VERSION=production
 ```
 
-Set environment scopes:
+Apply the schema:
 
-- Production: yes
-- Preview: optional
-- Development: optional
-
-For first deploy, set at least Production.
-
-Recommended:
-
-For personal app, you may use the same DB for Production only. For Preview deployments, either:
-
-- do not set preview env vars, or
-- create `burnrate-preview` Turso DB to avoid mixing test data with production.
-
-Important:
-
-Changing Vercel env vars requires a redeploy before the app sees them.
-
----
-
-## 14. Deploy
-
-After import and env vars, click **Deploy**.
-
-Vercel will:
-
-```txt
-clone repo
-install dependencies
-run build
-deploy app
-give you a URL
+```powershell
+npm run db:migrate
 ```
 
-Watch the build logs.
+**Pass:** drizzle-kit prints applied migrations with no errors.
 
-Expected:
+Verify the tables exist:
 
-```txt
-next build
-Compiled successfully
-```
-
-If build fails, read the first real error, not just the final summary.
-
----
-
-## 15. Production URL
-
-Vercel gives URLs like:
-
-```txt
-https://burnrate-yourname.vercel.app
-```
-
-Open it.
-
-If you see the app, deployment worked.
-
----
-
-## 16. First Production Smoke Test
-
-Test routes:
-
-```txt
-/
-/transactions
-/dashboard
-/accounts
-/categories
-/exports
-/settings
-/api/health
-```
-
-Expected:
-
-- Pages load without runtime errors.
-- `/api/health` returns JSON.
-- No missing env var errors.
-- No DB connection errors.
-
----
-
-## 17. Data Smoke Test
-
-### 17.1 Check Defaults Seed
-
-Open:
-
-```txt
-/accounts
-/categories
-```
-
-The app should seed default accounts/categories when first loaded.
-
-### 17.2 Create Transaction
-
-Go to:
-
-```txt
-/
-```
-
-Add a small expense:
-
-```txt
-Amount: 10
-Kind: expense
-Account: any
-Category: any
-Date: today
-```
-
-Expected:
-
-- It saves.
-- It appears in recent transactions.
-- It appears in `/transactions`.
-
-### 17.3 Refresh Browser
-
-Refresh the page.
-
-Expected:
-
-- Transaction still exists.
-- No runtime error.
-
-### 17.4 Check Accounts
-
-Go to:
-
-```txt
-/accounts
-```
-
-Expected:
-
-- Account balance reflects the transaction.
-
-### 17.5 Check Dashboard
-
-Go to:
-
-```txt
-/dashboard
-```
-
-Expected:
-
-- Metrics load.
-- Charts load.
-- No client console errors.
-
-### 17.6 Check Export
-
-Go to:
-
-```txt
-/exports
-```
-
-Generate:
-
-- Markdown
-- JSON
-- CSV
-- PDF Summary
-
-Expected:
-
-- Markdown preview appears.
-- JSON preview appears.
-- CSV downloads.
-- PDF downloads.
-
----
-
-## 18. Verify Data In Turso
-
-From local terminal:
-
-```bash
+```powershell
 turso db shell burnrate-prod
 ```
 
-Run:
+In the Turso shell, run:
+
+```sql
+.tables
+.quit
+```
+
+**Pass:** you see `accounts`, `categories`, `transactions`, `recurring_rules`, `outbox`, etc.
+
+**Now restore your local env file** — you do not want local `npm run dev` writing to production:
+
+```powershell
+Move-Item -Force .env.local.backup .env.local
+```
+
+---
+
+## Step 9 — Import the repo into Vercel (3 min)
+
+1. Go to <https://vercel.com/new>.
+2. Click **Import** next to your `Burnrate` GitHub repo.
+   - If the repo isn't listed, click **Adjust GitHub App Permissions** and grant access.
+3. On the configuration screen:
+   - **Framework Preset:** Next.js (auto-detected).
+   - **Root Directory:** leave as `./`.
+   - **Build Command:** leave default (`next build`).
+   - **Install Command:** leave default (`npm install`).
+   - **Output Directory:** leave default.
+
+**Do not click Deploy yet.** Add env vars first (next step).
+
+---
+
+## Step 10 — Add environment variables in Vercel (3 min)
+
+Still on the import screen, expand **Environment Variables**. Add these four, all scoped to **Production**:
+
+| Key | Value |
+|---|---|
+| `TURSO_DATABASE_URL` | `libsql://burnrate-prod-<you>.turso.io` (from Step 7) |
+| `TURSO_AUTH_TOKEN` | the long token (from Step 7) |
+| `NEXT_PUBLIC_APP_NAME` | `Burnrate` |
+| `NEXT_PUBLIC_BUILD_VERSION` | `production` |
+
+**Do not** check the Preview or Development boxes for `TURSO_*`. Previews using prod data is how you accidentally corrupt your own records.
+
+---
+
+## Step 11 — Deploy (3 min)
+
+Click **Deploy**.
+
+Watch the build log. You want to see:
+
+```
+Installing dependencies
+Compiling...
+Compiled successfully
+Generating static pages
+Deployment ready
+```
+
+**Pass:** Vercel shows a green checkmark and a URL like `https://burnrate-<you>.vercel.app`.
+
+**Fail:** scroll to the **first** red line in the log — not the last summary line. The first error is the real one. Common causes:
+- Missing env var → check Step 10 spelling.
+- TypeScript error → you skipped Step 2; fix locally and push again.
+- Lockfile mismatch → you skipped Step 1; delete one lockfile and push again.
+
+---
+
+## Step 12 — Smoke test the live app (5 min)
+
+Open the production URL and click through every route. Each should load without a console error.
+
+| Route | What you're checking |
+|---|---|
+| `/` | Home loads. Default accounts/categories seeded. |
+| `/api/health` | Returns `{ ok: true }` JSON. |
+| `/accounts` | Default accounts visible. |
+| `/categories` | Default category tree visible. |
+| `/transactions` | Empty table, filters render. |
+| `/recurring` | Empty rule list, "add rule" form works. |
+| `/dashboard` | Loads (will be sparse with no data). |
+| `/settings` | Form renders, theme toggle works. |
+| `/exports` | Format selector renders. |
+
+Now create one transaction from `/`:
+- Amount: `10`, Kind: `expense`, any account, any category, today's date.
+- **Pass:** it appears in Recent and in `/transactions`.
+- **Pass:** refresh the page — it's still there.
+- **Pass:** `/accounts` shows the balance changed.
+- **Pass:** `/dashboard` now shows one data point.
+
+Generate a tiny export from `/exports`:
+- Markdown → preview appears.
+- CSV → file downloads.
+- PDF Summary → file downloads.
+
+If all of that works, **you are deployed.**
+
+---
+
+## Step 13 — Confirm data landed in Turso (1 min)
+
+From your terminal:
+
+```powershell
+turso db shell burnrate-prod
+```
 
 ```sql
 SELECT COUNT(*) FROM transactions;
 SELECT COUNT(*) FROM accounts;
-SELECT COUNT(*) FROM categories;
-```
-
-You should see non-zero accounts/categories and your transaction count.
-
-Exit:
-
-```sql
 .quit
 ```
 
+**Pass:** `transactions` shows at least `1`. `accounts` shows your seeded defaults.
+
 ---
 
-## 19. Common Deployment Problems
+## Done
 
-### Problem: Build Fails On Vercel
+From now on, your deploy loop is:
 
-Check:
-
-- Did you commit all files?
-- Does `npm run build` pass locally?
-- Is the package manager lockfile consistent?
-- Is Node version supported?
-- Are env vars needed at build time set?
-
-Fix locally first:
-
-```bash
-npm run typecheck
-npm run lint
-npm run test
-npm run build
+```powershell
+git checkout master
+git merge <your-feature-branch>
+git push
 ```
 
-### Problem: Missing `TURSO_DATABASE_URL`
+Vercel auto-deploys on push to `master`. Smoke-test the new URL each time.
 
-Symptom:
+---
 
-```txt
-TURSO_DATABASE_URL undefined
-database connection failed
-```
+## Reference — Troubleshooting
 
-Fix:
+### Build fails on Vercel but works locally
 
-- Add env var in Vercel Project Settings.
-- Redeploy.
+99% of the time: env vars or lockfile.
+- Check Project → Settings → Environment Variables in Vercel. All four present, no typos, **Production** scope ticked.
+- Confirm only `package-lock.json` is in git (`git ls-files | findstr lock`). If `pnpm-lock.yaml` is still tracked, delete it, commit, push.
 
-### Problem: Invalid Turso Token
+### Runtime error: `TURSO_DATABASE_URL is undefined`
 
-Symptom:
+Env var missing or not redeployed. Vercel only picks up env-var changes on the **next** deploy. Trigger one: Project → Deployments → ⋯ → Redeploy.
 
-```txt
-Unauthorized
-authentication failed
-```
+### Runtime error: `Unauthorized` from libSQL
 
-Fix:
+The auth token is wrong or expired. Generate a new one:
 
-```bash
+```powershell
 turso db tokens create burnrate-prod
 ```
 
 Replace `TURSO_AUTH_TOKEN` in Vercel and redeploy.
 
-### Problem: Tables Do Not Exist
+### Runtime error: `no such table: transactions`
 
-Symptom:
+You skipped Step 8 or pointed migrations at the wrong DB. Point `.env.local` at prod again (Step 8) and re-run `npm run db:migrate`, then **restore the local env file**.
 
-```txt
-no such table: transactions
-```
+### The app loads but shows stale UI after deploy
 
-Fix:
+Service worker caching. In the browser:
+- DevTools → Application → Service Workers → Unregister.
+- DevTools → Application → Storage → Clear site data.
+- Hard refresh (`Ctrl+Shift+R`).
 
-Run migration against production:
+### Preview deployments are using my production data
 
-```bash
-npm run db:migrate
-```
+By default Vercel reuses production env vars on previews. You did not set Preview-scoped vars, so previews will hit prod DB. Two options:
+- Don't merge anything to PRs (only to `master`) and ignore preview URLs.
+- Create `burnrate-preview` Turso DB and add Preview-scoped env vars in Vercel.
 
-Make sure `.env.local` points to production Turso before running.
-
-### Problem: App Works Locally But Not Vercel
-
-Likely causes:
-
-- env vars only exist locally
-- production DB not migrated
-- wrong package manager
-- build differs from dev
-- server-only code accidentally imported into client
-
-### Problem: Preview Deploy Uses Production DB
-
-Vercel preview deployments can use production env vars unless configured otherwise.
-
-For safety:
-
-1. Create preview DB:
-
-```bash
-turso db create burnrate-preview
-turso db tokens create burnrate-preview
-```
-
-2. Add Preview-scoped env vars in Vercel.
-3. Migrate preview DB too.
-
-### Problem: PWA Cache Shows Old App
-
-If browser shows stale chunks:
-
-- hard refresh
-- clear site data
-- unregister service worker in DevTools
-
-For localhost, Burnrate has `DevServiceWorkerCleanup`, but production users may still need a refresh after a new service worker activates.
+For a single-user personal app, option 1 is fine.
 
 ---
 
-## 20. Free Tier Notes
+## Reference — What you actually deployed
 
-This guide targets free deployment, but free-tier limits can change.
-
-Always confirm current plan limits on official pricing/docs pages:
-
-- Vercel pricing/docs: <https://vercel.com/pricing>
-- Turso pricing/docs: <https://turso.tech/pricing>
-
-For Burnrate v1 personal use, the app should be small enough for free-tier style usage because:
-
-- single user
-- small database
-- low traffic
-- deterministic local export generation
-- no paid AI API calls
-
-Avoid before deploy:
-
-- background jobs
-- high-volume cron
-- huge PDFs
-- public multi-user traffic
-
----
-
-## 21. Recommended Production Settings
-
-### Vercel
-
-Project settings:
-
-| Setting | Recommendation |
+| Piece | Where |
 |---|---|
-| Framework | Next.js |
-| Node.js | 20.x or current Vercel-supported LTS |
-| Build command | `pnpm build` or `npm run build` |
-| Install command | match committed lockfile |
-| Output directory | default |
+| Next.js app | Vercel (free tier: 100 GB bandwidth / month, 100k function invocations) |
+| Database | Turso `burnrate-prod` (free tier: 9 GB storage, 1 billion row reads / month) |
+| Source of truth | GitHub `master` branch |
+| Deploy trigger | Push to `master` |
+| Local-dev DB | `.env.local` → `file:./dev.db` (untouched by deploy) |
 
-### Environment Variables
-
-Production:
-
-```txt
-TURSO_DATABASE_URL
-TURSO_AUTH_TOKEN
-NEXT_PUBLIC_APP_NAME
-NEXT_PUBLIC_BUILD_VERSION
-```
-
-Preview:
-
-Use separate Turso DB if you plan to test preview deploys.
-
-### Git
-
-Use one production branch:
-
-```txt
-main
-```
-
-or:
-
-```txt
-master
-```
-
-Do not switch randomly.
+Free-tier limits change. Verify current numbers at <https://vercel.com/pricing> and <https://turso.tech/pricing> before relying on them.
 
 ---
 
-## 22. Optional: Vercel CLI Flow
+## Reference — What never to do
 
-Dashboard import is easiest, but CLI also works.
-
-Install Vercel CLI:
-
-```bash
-npm i -g vercel
-```
-
-Login:
-
-```bash
-vercel login
-```
-
-Link project:
-
-```bash
-vercel link
-```
-
-Add env vars:
-
-```bash
-vercel env add TURSO_DATABASE_URL production
-vercel env add TURSO_AUTH_TOKEN production
-vercel env add NEXT_PUBLIC_APP_NAME production
-vercel env add NEXT_PUBLIC_BUILD_VERSION production
-```
-
-Deploy preview:
-
-```bash
-vercel
-```
-
-Deploy production:
-
-```bash
-vercel --prod
-```
-
-For beginners, the dashboard is less confusing.
-
----
-
-## 23. Optional: Pull Vercel Env Vars Locally
-
-After linking with Vercel CLI:
-
-```bash
-vercel env pull .env.local
-```
-
-This writes Vercel env vars to `.env.local`.
-
-Be careful:
-
-- `.env.local` should stay gitignored.
-- Do not commit secrets.
-- Pulling production env locally means local commands can affect production DB.
-
----
-
-## 24. Database Backup Strategy
-
-Before you rely on the app daily, decide how to back up data.
-
-Simple manual backup:
-
-```bash
-turso db shell burnrate-prod
-```
-
-Then export using Turso/SQLite tooling depending on current Turso CLI support.
-
-At minimum:
-
-- periodically export transactions from the app
-- keep CSV/JSON exports
-- avoid destructive schema changes without backup
-
-Before migrations in future:
-
-1. Backup DB.
-2. Run migration.
-3. Smoke test.
-
----
-
-## 25. Deployment Checklist
-
-Use this exact checklist.
-
-### Local
-
-- [ ] `npm run typecheck`
-- [ ] `npm run lint`
-- [ ] `npm run test`
-- [ ] `npm run build`
-- [ ] `git status` reviewed
-- [ ] changes committed
-- [ ] branch pushed to GitHub
-
-### Turso
-
-- [ ] Turso CLI installed
-- [ ] `turso auth login` done
-- [ ] `burnrate-prod` DB created
-- [ ] database URL copied
-- [ ] database auth token created
-- [ ] `.env.local` temporarily points to production DB
-- [ ] `npm run db:migrate` succeeded
-- [ ] tables verified in Turso shell
-
-### Vercel
-
-- [ ] GitHub repo imported
-- [ ] Framework detected as Next.js
-- [ ] package manager/build command confirmed
-- [ ] env vars added
-- [ ] production deployment succeeded
-
-### Smoke Test
-
-- [ ] `/` loads
-- [ ] `/accounts` loads
-- [ ] `/categories` loads
-- [ ] `/transactions` loads
-- [ ] `/dashboard` loads
-- [ ] `/exports` loads
-- [ ] `/settings` loads
-- [ ] `/api/health` works
-- [ ] create transaction works
-- [ ] refresh keeps transaction
-- [ ] account balance updates
-- [ ] dashboard metrics update
-- [ ] Markdown export generates
-- [ ] CSV export downloads
-- [ ] PDF summary downloads
-
----
-
-## 26. What Not To Do
-
-Do not:
-
-- commit `.env.local`
-- expose `TURSO_AUTH_TOKEN` as `NEXT_PUBLIC_*`
-- deploy before running migrations
-- use local `dev.db` in production
-- test preview deploys against production DB unless you accept dirty data
-- ignore Vercel build logs
-- assume env var changes apply without redeploy
-- run destructive migrations without backup
-
----
-
-## 27. If You Get Lost
-
-Return to this order:
-
-```txt
-1. Does local build pass?
-2. Does Turso DB exist?
-3. Are env vars correct in Vercel?
-4. Did migrations run on Turso?
-5. Does Vercel build pass?
-6. Does /api/health work?
-7. Can app create/read one transaction?
-```
-
-Most deployment bugs are in steps 2-4.
-
----
-
-## 28. Burnrate-Specific Final Recommendation
-
-For first deploy:
-
-1. Use Vercel dashboard import, not CLI.
-2. Use one Turso DB: `burnrate-prod`.
-3. Disable/avoid preview DB until you actually need preview testing.
-4. Run migrations locally against Turso before first Vercel deploy.
-5. Smoke test with one fake transaction.
-6. Delete the fake transaction if desired.
-7. Start real daily usage.
-
-Once the first production deploy is stable, future deploys become simple:
-
-```txt
-commit -> push -> Vercel auto-deploys -> smoke test
-```
-
+- Commit `.env.local`. (`.gitignore` already excludes it — keep it that way.)
+- Prefix `TURSO_AUTH_TOKEN` with `NEXT_PUBLIC_`. That leaks your DB token to every browser.
+- Run `npm run db:migrate` with `.env.local` still pointed at prod after deploy.
+- Run destructive migrations without a backup (Turso → `turso db shell` → dump rows first).
+- Edit Vercel env vars and expect the running app to pick them up without a redeploy.
