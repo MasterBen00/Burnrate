@@ -277,6 +277,25 @@ export const installments = sqliteTable(
   }),
 );
 
+export const goals = sqliteTable(
+  'goals',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    targetAmount: integer('target_amount').notNull(),
+    currency: text('currency').notNull(),
+    targetDate: text('target_date').notNull(),
+    accountId: text('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    completedAt: text('completed_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => ({
+    userCompletedIdx: index('goals_user_completed_idx').on(t.userId, t.completedAt),
+  }),
+);
+
 export const budgets = sqliteTable(
   'budgets',
   {

@@ -17,6 +17,7 @@ const NAV_LINKS: NavLink[] = [
   { href: '/accounts', label: 'Accounts' },
   { href: '/categories', label: 'Categories' },
   { href: '/tags' as Route, label: 'Tags' },
+  { href: '/goals' as Route, label: 'Goals' },
   { href: '/recurring' as Route, label: 'Recurring' },
   { href: '/subscriptions' as Route, label: 'Subscriptions' },
   { href: '/exports', label: 'Exports' },
@@ -27,7 +28,7 @@ const WORKFLOW_LINKS = NAV_LINKS.filter((link) =>
   ['/', '/transactions', '/dashboard'].includes(link.href),
 );
 const ORGANIZE_LINKS = NAV_LINKS.filter((link) =>
-  ['/accounts', '/categories', '/tags', '/recurring', '/subscriptions', '/exports', '/settings'].includes(link.href),
+  ['/accounts', '/categories', '/tags', '/goals', '/recurring', '/subscriptions', '/exports', '/settings'].includes(link.href),
 );
 
 function isActive(pathname: string, href: string) {

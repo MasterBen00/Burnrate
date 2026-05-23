@@ -20,6 +20,7 @@ import { APP_NAME, DEFAULT_CURRENCY } from '@/core/config/constants';
 import { endOfDayIso, startOfDayIso } from '@/core/lib/dates';
 import { requireUser } from '@/core/auth/session';
 import { BudgetEnvelopes } from '@/features/budgets/components/server/BudgetEnvelopes';
+import { GoalsTile } from '@/features/goals/components/server/GoalsTile';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,6 +89,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
       <section className="mb-6">
         <BudgetEnvelopes userId={user.id} />
+      </section>
+
+      <section className="mb-6">
+        <GoalsTile userId={user.id} />
       </section>
 
       <section className="mb-6">
