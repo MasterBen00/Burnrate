@@ -8,6 +8,7 @@ import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { HistoryFiltersSchema } from '@/features/expenses/dto';
 import { requireUser } from '@/core/auth/session';
+import { tagsByTransactionIds } from '@/features/tags/queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,6 +50,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
 
   const acctName = new Map(accounts.map((a) => [a.id, a.name]));
   const catName = new Map(categories.map((c) => [c.id, c.name]));
+  const tagMap = await tagsByTransactionIds(user.id, txRows.map((r) => r.id));
 
   const rows: TransactionRow[] = txRows.map((t) => ({
     id: t.id,
@@ -60,6 +62,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     toAccountName: t.toAccountId ? (acctName.get(t.toAccountId) ?? null) : null,
     note: t.note,
     occurredAt: t.occurredAt,
+    tags: tagMap.get(t.id) ?? [],
   }));
 
   const totalPages = Math.ceil(total / PAGE_SIZE);

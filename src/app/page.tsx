@@ -9,6 +9,7 @@ import { listRecurringRulesForSelector } from '@/features/recurring/queries';
 import { NavBar } from '@/app/_components/NavBar';
 import { OnboardingProvider } from '@/app/_components/OnboardingProvider';
 import { requireUser } from '@/core/auth/session';
+import { listTags } from '@/features/tags/queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,10 +25,11 @@ export default async function HomePage() {
   const user = await requireUser();
   const { firstAccountId, firstCategoryId } = await ensureDefaults(user.id);
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [accounts, categories, recurringRules] = await Promise.all([
+  const [accounts, categories, recurringRules, availableTags] = await Promise.all([
     listAccountsForSelector(user.id),
     listCategoriesForSelector(user.id),
     listRecurringRulesForSelector(user.id),
+    listTags(user.id),
   ]);
 
   return (
@@ -59,6 +61,7 @@ export default async function HomePage() {
               initialDate={todayIso}
               recurringRules={recurringRules}
               userId={user.id}
+              availableTags={availableTags}
             />
           </CardContent>
         </Card>

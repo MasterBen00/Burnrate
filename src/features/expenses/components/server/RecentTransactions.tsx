@@ -1,5 +1,6 @@
 import { Sparkles, ArrowDown } from 'lucide-react';
 import { recentTransactions, listCategoriesLite, listAccountsLite } from '@/features/expenses/queries';
+import { tagsByTransactionIds } from '@/features/tags/queries';
 import { TransactionTable, type TransactionRow } from './TransactionTable';
 
 export async function RecentTransactions({ userId }: { userId: string }) {
@@ -13,6 +14,7 @@ export async function RecentTransactions({ userId }: { userId: string }) {
     return <FirstRunWelcome />;
   }
 
+  const tagMap = await tagsByTransactionIds(userId, rows.map((r) => r.id));
   const catName = new Map(cats.map((c) => [c.id, c.name] as const));
   const acctName = new Map(accts.map((a) => [a.id, a.name] as const));
 
@@ -26,6 +28,7 @@ export async function RecentTransactions({ userId }: { userId: string }) {
     toAccountName: t.toAccountId ? (acctName.get(t.toAccountId) ?? null) : null,
     note: t.note,
     occurredAt: t.occurredAt,
+    tags: tagMap.get(t.id) ?? [],
   }));
 
   return <TransactionTable rows={mappedRows} emptyMessage="No recent transactions." />;
