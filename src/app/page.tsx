@@ -34,7 +34,7 @@ export default async function HomePage() {
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(360px,0.85fr)_minmax(0,1.15fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(360px,0.85fr)_minmax(0,1.15fr)]">
         <Card>
           <CardHeader>
             <CardTitle>New transaction</CardTitle>
