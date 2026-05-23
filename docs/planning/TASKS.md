@@ -6,8 +6,9 @@ Move items between sections as state changes. Newest at the top within each sect
 
 ## Backlog (post-deploy - pick from real-world usage)
 
-- [ ] **🚀 NEXT: Provision Turso + Vercel deploy** — commit current branch, merge, provision Turso prod DB, run migration, create Vercel project with env vars. See `docs/deployment/VERCEL.md`.
-- [ ] **Smoke test** — generate a Markdown export for last 30 days, paste into Claude/ChatGPT, verify the analysis is useful in one shot. Update `KNOWN_ISSUES` if anything is missing.
+- [ ] **🧪 NEXT: One week of real-use, then triage** — log transactions daily through ~2026-05-31; watch Vercel logs for errors; file anything noisy under `CURRENT_STATE.md > Known Issues`. Reorder this backlog from what actually friction-blocks first, not a-priori.
+- [ ] **Weekly digest smoke test** — at end of week one, generate `weekly-digest` (or full Markdown export) for the period, paste into Claude/ChatGPT, verify the analysis is genuinely useful in one shot. This is the marquee criterion 2 acceptance test.
+- [ ] **Refresh bundle figures** — copy `/route firstLoadJs` numbers from a Vercel deploy log into `CURRENT_STATE.md > Bundle (current)`. Numbers there are pre-Session 19.
 - [ ] **F005-chunking** - When token estimate exceeds the hard limit even after collapse, return `ExportArtifact[]` with a shared Global Summary per chunk.
 - [ ] **More tests** - `runway`, `savingsRate`, `categoryBreakdown`, `topTransactions`, `priorPeriodOf`, `tldr` (round out analytics + export coverage).
 - [ ] **Balance SQL aggregate** - replace in-JS `computeBalances` fetch with a SQL aggregate query. Also consolidates the projection's separate `loadProjection` fetch.
@@ -29,6 +30,7 @@ _(empty)_
 
 ## Done
 
+- [x] 2026-05-24 - **Production deploy** — Vercel + Turso. Branch merged to `master`, env vars set (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`), `drizzle-kit migrate` ran clean against the prod DB, all 10 routes smoke-tested live. Burnrate is now serving the maintainer in production. MVP criteria 4 (zero data loss) and 5 (<5 prod errors) observation clocks started today, end 2026-06-23.
 - [x] 2026-05-24 - **Forward balance projection (F007)** - Pure `projectBalance` analyzer with baseline net + recurring fire offset model; `loadProjection` query; `ProjectionChart` Recharts island under the runway hero; zero-cross marker + verdict subtitle; 10 Vitest cases passing. ADR 0008 + feature spec `007-projection.md`.
 - [x] 2026-05-24 - **Weekly digest export** - New `weekly-digest` format on F005. Pure markdown formatter with TL;DR, runway delta, top-5 categories with prior-week Δ, notable transactions, recurring fires, daily net sparkline, "Ask your AI" prompt block. `/exports` auto-snaps to Week period and hides model/intent toggles. `AI_EXPORT_SPEC.md` updated.
 - [x] 2026-05-24 - **Session 19 design polish** - Sparklines on KPI cards, top-tx magnitude bars, first-run welcome on Home, Accounts header stats, Settings Data & Privacy card, Quick Add success microinteraction, savings-rate overflow guard, dashboard custom-range crash fix, native date input dark mode, cashflow Y-axis compact ticks, survival-mode badge tone, top-transactions hierarchy, NatureBadge primitive, donut hover improvements, mobile recent-transactions card layout, mobile period selector scroll, NavBar hamburger visibility.

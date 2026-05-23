@@ -3,12 +3,17 @@
 _Single source of truth for what exists and what's next. Update at every Session End._
 
 **Last updated:** 2026-05-24
-**Updated by:** Session 19 - Post-redesign design polish, weekly digest export, forward balance projection. **ALL PRE-DEPLOY FEATURES + RECURRING RULES + EXPORT FORMATS + PROJECTION SHIPPED. Ready for Vercel deploy.**
+**Updated by:** Session 20 - Production deploy to Vercel + Turso. **Burnrate is LIVE. All routes smoke-tested on the deployed instance.** Now in post-deploy mode: features prioritized by real-world usage signal.
 
 ---
 
 ## Completed
 
+- [x] **Production deploy — Vercel + Turso (Session 20).**
+  - Branch merged to `master`; Vercel project provisioned with `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` env vars.
+  - Turso production database created and migrated via `drizzle-kit migrate`.
+  - All 10 routes smoke-tested on the deployed instance: `/`, `/transactions`, `/transactions/[id]/edit`, `/dashboard`, `/dashboard?range=custom`, `/accounts`, `/categories`, `/recurring`, `/exports`, `/settings`. All return 200 and behave as expected.
+  - Burnrate is now serving the maintainer in production.
 - [x] **Forward balance projection + design polish + weekly digest (Session 19).**
   - **Forward balance projection (new feature, F007)** — pure analyzer `src/core/analytics/metrics/projection.ts` projects liquid balance day-by-day across a configurable horizon (default 90 days). Inputs: starting liquid balance (via `liquidAssets`), observed baseline net per day (last 30-day net flow / 30), active recurring rules. Layers each rule's actual fire amount on its scheduled day while subtracting that rule's per-day baseline share to avoid double-counting. Output includes `points[]`, `zeroCrossDate | null`, `startingBalance`, `endingBalance`, and `baselineNetMinor`. 10 Vitest cases passing (horizon length, flat baseline, zero-cross detection, already-at-zero edge, never-crosses, income step-up, expense step-down, paused-rules ignored, weekly cadence, determinism). Exposed via `loadProjection(todayIso, horizonDays)` in `features/dashboard/queries.ts`. New `ProjectionChart` Recharts island under the runway hero on `/dashboard` with red dashed `y=0` reference line and a vertical zero-cross marker labelled `"0 day · MM-DD"`. Card subtitle reads the verdict ("Hits zero on YYYY-MM-DD" or "Holds above zero across the window"). See `docs/decisions/adr/0008-balance-projection-model.md` and `docs/features/007-projection.md`.
   - **Weekly digest export format (new format on F005).** New `weekly-digest` value in `ExportFormatSchema`. Pure formatter `src/core/exports/formatters/weeklyDigest.ts` builds a compact AI-targeted markdown (TL;DR with deltas, runway delta in days, top-5 spend by category with prior-week Δ%, notable transactions ≥1.5× period avg, recurring fires, daily net sparkline, "Ask your AI" ready-to-paste prompt block). Wired through the existing pure `RangeExporter`. `/exports` UI auto-snaps period to "Week" when this format is picked and hides model/intent toggles. `text/markdown` mime, `.md` filename. No schema bump (still `1.0.0`); see `docs/exports/AI_EXPORT_SPEC.md`.
@@ -144,29 +149,28 @@ _(none)_
 
 | Criterion (from `MVP_SCOPE.md` / `005-exports.md`) | Status |
 |---|---|
-| 1. Maintainer can log >=1 expense per day | Done (F001). Manual usage starts after deploy. |
-| 2. Monthly Markdown export -> Claude/ChatGPT -> useful analysis in one shot | Pipeline ready. User is deferring the first real-world smoke test until deployment/full app completion. |
-| 3. Dashboard loads on mid-range mobile in <2s on 4G | Architecture supports it; real-device test pending. |
-| 4. Zero data loss across 30 days | Pending real-world usage. |
-| 5. <5 production errors in first 30 days | Pending deploy. |
+| 1. Maintainer can log >=1 expense per day | Done (F001). **Live in production as of Session 20**; daily-use tracking starts now. |
+| 2. Monthly Markdown export -> Claude/ChatGPT -> useful analysis in one shot | Pipeline live. First real-world smoke test still pending — generate after 7-30 days of real usage. |
+| 3. Dashboard loads on mid-range mobile in <2s on 4G | Architecture supports it; real-device 4G test still pending. |
+| 4. Zero data loss across 30 days | **Clock started Session 20.** Observe through 2026-06-23. |
+| 5. <5 production errors in first 30 days | **Clock started Session 20.** Observe Vercel logs through 2026-06-23. |
 | Export determinism (byte-equal) | Locked by snapshot tests. |
 | JSON round-trips through Zod | Verified. |
-| Generation for 1 month <2s | Verified locally; pipeline is pure functions over a few dozen rows. |
+| Generation for 1 month <2s | Verified locally; pipeline is pure functions over a few dozen rows. Re-verify on Vercel cold-start path once 30 days of data exist. |
 
 ## Next Recommended Step
 
-**Final browser visual review, then deploy to Vercel.** All pre-deploy features are implemented and the build is clean. The app is production-ready after the user signs off on the new desktop look.
+**Use the app daily and let the backlog reshuffle from real signal.** Now that Burnrate is live, the next feature should be picked by what actually friction-blocks the maintainer in week one of real use, not by a-priori bets. Specifically:
 
-Recommended deploy sequence:
+1. **Log transactions every day for at least a week** — exercise the offline writes path, the recurring rule trigger flow, the period selector, and the exports preview against real data, not seeds.
+2. **Watch the Vercel logs** for runtime errors (criterion 5 clock started 2026-05-24). File any new bug under Known Issues here as it surfaces.
+3. **Generate a weekly digest at the end of week one** — paste it into your AI of choice and see whether the analysis is genuinely useful. This is the marquee criterion 2 acceptance test.
+4. **Then pick a feature** from the post-deploy backlog. Current ranking by user value if no friction surfaces first:
+   - **Category budgets** — biggest user-visible hole; needs new `budgets` table + migration + dashboard surface (~2× the size of projection).
+   - **Recurring rule suggestions** — pure analyzer; reduces data-entry friction; no schema (~half the size of projection).
+   - **Anomaly detection (Phase 2)** — fills the `## 8. Anomalies` placeholder in exports + a dashboard surface.
 
-1. Commit + push branch `feat/pre-deploy-complete` and merge to `master`.
-2. Provision Turso production database and run `drizzle-kit migrate`.
-3. Create Vercel project, link to repo, set env vars (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`).
-4. Deploy and smoke-test all routes: `/`, `/transactions`, `/transactions/[id]/edit`, `/dashboard`, `/accounts`, `/categories`, `/recurring`, `/exports`, `/settings`.
-5. Log real transactions and validate derived balances on `/accounts`.
-6. Generate a Markdown export for 30 days, paste into Claude/ChatGPT — verify the analysis is useful in one shot.
-
-See `docs/deployment/VERCEL.md` for detailed deploy steps.
+See `docs/planning/TASKS.md` for the full backlog. `docs/deployment/VERCEL.md` already covers the deploy sequence that just ran.
 
 ## Known Issues
 
@@ -178,7 +182,7 @@ See `docs/deployment/VERCEL.md` for detailed deploy steps.
 - **Projection chart fetches ALL transactions** alongside the dashboard pipeline (separate `loadProjection` call rather than one shared fetch). Acceptable at MVP scale; consolidate when the SQL-aggregate balance migration lands.
 - **Native date picker popup is still browser chrome** — `color-scheme: dark` makes it readable but the typography and rounding don't match Paper & Ink. A custom popup needs `react-day-picker` (~7kb dep) + Popover + Calendar primitives. Not blocking; flagged as polish.
 - **Projection baseline ignores trend direction** — uses a flat 30-day average for the baseline net. If burn is accelerating or income is dropping, the curve underestimates the slope. Worth revisiting if it bites in practice.
-- **Bundle figures below are pre-Session 19.** Run `npm run build` again before deploy to refresh.
+- **Bundle figures below are pre-Session 19.** Refresh from the next local `npm run build` or copy from a Vercel deploy log when convenient.
 
 ## Bundle (current)
 
