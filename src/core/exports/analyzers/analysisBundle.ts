@@ -1,6 +1,7 @@
 import type { Transaction } from '@/core/domain/transaction';
 import type { Account } from '@/core/domain/account';
 import type { Category } from '@/core/domain/category';
+import type { RecurringRule } from '@/core/domain/recurringRule';
 import type { DateRange } from '@/core/lib/dates';
 import {
   runDashboardPipeline,
@@ -8,6 +9,7 @@ import {
   type DashboardMetrics,
 } from '@/core/analytics/pipelines/dashboardPipeline';
 import { computeBalance } from '@/core/analytics/metrics/balance';
+import { computeRecurringMatches, type RecurringMatch } from '@/core/exports/analyzers/recurring';
 
 const SPENDING_KINDS = new Set([
   'expense',
@@ -37,6 +39,7 @@ export type AnalysisBundle = {
   current: DashboardData;
   prior: DashboardData | null;
   accountsSnapshot: AccountSnapshot[];
+  recurring: RecurringMatch[];
   rawTransactions: Transaction[]; // sorted (occurredAt ASC, id ASC) restricted to range
   meta: {
     currency: string;
@@ -64,6 +67,7 @@ export type BuildBundleInput = {
   transactions: readonly Transaction[];
   accounts: readonly Account[];
   categories: readonly Category[];
+  recurringRules: readonly RecurringRule[];
   range: DateRange;
   generatedAt: string;
   currency: string;
@@ -71,7 +75,7 @@ export type BuildBundleInput = {
 };
 
 export function buildAnalysisBundle(input: BuildBundleInput): AnalysisBundle {
-  const { transactions, accounts, categories, range, generatedAt, currency, timezone } = input;
+  const { transactions, accounts, categories, recurringRules, range, generatedAt, currency, timezone } = input;
 
   const earliest = transactions.reduce<string | null>(
     (min, t) => (min === null || t.occurredAt < min ? t.occurredAt : min),
@@ -122,6 +126,11 @@ export function buildAnalysisBundle(input: BuildBundleInput): AnalysisBundle {
     .filter((t) => t.occurredAt >= range.start && t.occurredAt <= range.end)
     .slice()
     .sort((a, b) => (a.occurredAt === b.occurredAt ? a.id.localeCompare(b.id) : a.occurredAt < b.occurredAt ? -1 : 1));
+  const recurring = computeRecurringMatches({
+    rules: recurringRules.filter((r) => r.currency === currency),
+    transactions,
+    range,
+  });
 
   return {
     range,
@@ -129,6 +138,7 @@ export function buildAnalysisBundle(input: BuildBundleInput): AnalysisBundle {
     current,
     prior,
     accountsSnapshot,
+    recurring,
     rawTransactions,
     meta: {
       currency,

@@ -1,6 +1,6 @@
 # 004 — Dashboard
 
-**Status:** Proposed
+**Status:** Implemented
 **Phase:** MVP
 **Spec version:** 1.0
 
@@ -50,8 +50,8 @@ All metrics computed by `core/analytics/pipelines/dashboardPipeline.ts` — a pu
 
 1. RSC fetches `dashboardSummary` in parallel with shadcn skeletons rendering.
 2. Three `BurnCard`s render at the top.
-3. `CashflowChart` (client island) hydrates with `cashflow` series.
-4. `CategoryBreakdownDonut` renders.
+3. `CashflowChartIsland` dynamically loads the Recharts cashflow chart with `cashflow` series.
+4. `CategoryDonutIsland` dynamically loads the Recharts category donut.
 5. Recent list below; clicking a row opens edit dialog.
 
 ## Edge Cases
@@ -71,7 +71,7 @@ All metrics computed by `core/analytics/pipelines/dashboardPipeline.ts` — a pu
 - Server pipeline target: <250ms for 1 year of data on Turso.
 - Client hydration of charts: <300ms.
 - Total time-to-interactive: <1.5s on 4G mid-range mobile.
-- Bundle: dashboard route adds <50KB gzip beyond the shared shell.
+- Bundle: dashboard route first-load is 119 kB after chart dynamic splitting; Recharts loads in client chunks only when charts hydrate.
 
 ## Mobile Behavior
 

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { ensureDefaults } from '@/core/db/seed';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,43 +5,29 @@ import { QuickAddForm } from '@/features/expenses/components/client/QuickAddForm
 import { RecentTransactions } from '@/features/expenses/components/server/RecentTransactions';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
+import { listRecurringRulesForSelector } from '@/features/recurring/queries';
 import { APP_NAME } from '@/core/config/constants';
+import { NavBar } from '@/app/_components/NavBar';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const { firstAccountId, firstCategoryId } = await ensureDefaults();
-  const [accounts, categories] = await Promise.all([
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [accounts, categories, recurringRules] = await Promise.all([
     listAccountsForSelector(),
     listCategoriesForSelector(),
+    listRecurringRulesForSelector(),
   ]);
 
   return (
     <main className="container mx-auto max-w-2xl px-6 py-10">
-      <nav className="mb-6 flex items-center gap-4 text-sm">
-        <span className="font-medium">Home</span>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
-          Dashboard
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/accounts" className="text-muted-foreground hover:text-foreground">
-          Accounts
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/categories" className="text-muted-foreground hover:text-foreground">
-          Categories
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/exports" className="text-muted-foreground hover:text-foreground">
-          Exports
-        </Link>
-      </nav>
+      <NavBar />
 
       <header className="mb-8 space-y-1">
         <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME} · v0.1.0</p>
         <h1 className="font-display text-foreground">Quick add</h1>
-        <p className="text-sm text-muted-foreground">Log an expense or income. Dashboard lands next.</p>
+        <p className="text-sm text-muted-foreground">Log an expense, income, or transfer. Dashboard lands next.</p>
       </header>
 
       <Card className="mb-8">
@@ -55,6 +40,8 @@ export default async function HomePage() {
             categories={categories.map((c) => ({ id: c.id, name: c.name, depth: c.depth }))}
             defaultAccountId={firstAccountId}
             defaultCategoryId={firstCategoryId}
+            initialDate={todayIso}
+            recurringRules={recurringRules}
           />
         </CardContent>
       </Card>

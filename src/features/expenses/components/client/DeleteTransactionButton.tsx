@@ -2,7 +2,8 @@
 
 import { useTransition } from 'react';
 import { Button } from '@/components/ui/button';
-import { deleteTransaction } from '@/features/expenses/actions';
+import { enqueueDelete } from '@/features/expenses/offline';
+import { invalidateSync } from '@/core/dexie/sync';
 
 export function DeleteTransactionButton({ id }: { id: string }) {
   const [isPending, startTransition] = useTransition();
@@ -17,7 +18,8 @@ export function DeleteTransactionButton({ id }: { id: string }) {
       onClick={() => {
         if (!confirm('Delete this transaction?')) return;
         startTransition(async () => {
-          await deleteTransaction(id);
+          await enqueueDelete(id);
+          invalidateSync();
         });
       }}
     >

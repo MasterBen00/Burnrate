@@ -19,17 +19,60 @@ Populated as components land. Each component documents: where it lives, what it 
 
 ---
 
-## Primitives (shadcn — installed but not customized)
+## Primitives (shadcn - installed but not customized)
 
 `Button`, `Input`, `Label`, `Select`, `Dialog`, `Sheet`, `Popover`, `Tabs`, `Card`, `Table`, `DropdownMenu`, `Toast`, `Tooltip`, `Skeleton`, `Separator`, `Badge`.
 
 These are documented in shadcn's own docs; we only document them here if we modify the default.
 
-## Project components (to be added as built)
+## Project components
 
-_None yet — populated during F001+ implementation._
+### `AccountCard`
 
-Planned (MVP):
+- **Path:** `src/features/accounts/components/client/AccountCard.tsx`
+- **Kind:** client
+- **Purpose:** Displays an account summary with inline name/type editing plus archive/restore controls.
+- **Props:** `{ account: AccountWithBalance }` from `src/features/accounts/dto.ts`.
+- **Used by:** `/accounts` via `AccountsList`.
+- **Notes:** Balance is still derived server-side by `listAccountsWithBalances`; the card only edits basic account metadata through existing server actions.
+
+### `CategoryCard`
+
+- **Path:** `src/features/categories/components/client/CategoryCard.tsx`
+- **Kind:** client
+- **Purpose:** Displays a category node with inline editing for name, parent, nature, icon, and color plus archive/restore controls.
+- **Props:** `{ category: CategoryNode; rootOptions: RootCategoryOption[]; depth?: 0 | 1 }`.
+- **Used by:** `/categories` via `CategoryTree`.
+- **Notes:** Parent reassignment is disabled for categories with children to keep the UI from creating depth-3 trees. Icon editing uses the curated Lucide list in `src/features/categories/labels.ts`.
+
+### `CategoryIcon`
+
+- **Path:** `src/features/categories/components/client/CategoryIcon.tsx`
+- **Kind:** client
+- **Purpose:** Renders a stored category icon name as a Lucide icon with a safe fallback.
+- **Props:** `{ name: string | null; className?: string }`.
+- **Used by:** `/categories` add/edit forms and category cards.
+- **Notes:** Only curated icon names from `CATEGORY_ICON_OPTIONS` should be written by UI.
+
+### `DashboardCharts`
+
+- **Path:** `src/features/dashboard/components/client/DashboardCharts.tsx`
+- **Kind:** client
+- **Purpose:** Dynamically loads Recharts-based dashboard visualizations so the dashboard route does not pay the chart bundle on first load.
+- **Props:** `CashflowChartIsland` accepts `{ points: CashflowPoint[]; currency: string }`; `CategoryDonutIsland` accepts `{ items: DashboardData['categoryBreakdown']; currency: string }`.
+- **Used by:** `/dashboard`.
+- **Notes:** Keeps chart rendering client-only with small loading placeholders.
+
+### `DevServiceWorkerCleanup`
+
+- **Path:** `src/app/_components/DevServiceWorkerCleanup.tsx`
+- **Kind:** server
+- **Purpose:** Injects a development-only head script that unregisters stale localhost PWA service workers and clears caches before hydration.
+- **Props:** none.
+- **Used by:** root layout.
+- **Notes:** Production returns `null`; this only exists to prevent old Workbox precache manifests from breaking Next dev refreshes.
+
+## Planned
 
 - `MoneyDisplay`
 - `BurnCard`
@@ -41,8 +84,6 @@ Planned (MVP):
 - `RecentTransactions`
 - `TransactionList`
 - `TransactionRow`
-- `AccountCard`
-- `CategoryTree`
 - `ExportForm`
 - `ExportPreview`
 - `PromptSnippet`

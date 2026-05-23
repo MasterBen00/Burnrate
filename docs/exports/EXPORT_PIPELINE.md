@@ -22,7 +22,7 @@ ExportRequest
 [4] Prompt-builder — pick template, slot summaries in
     │
     ▼
-[5] Formatter    — write Markdown / JSON; token-aware truncation
+[5] Formatter    — write Markdown / JSON / CSV / PDF; token-aware truncation for AI formats
     │
     ▼
 ExportArtifact
@@ -101,10 +101,10 @@ Builder fills `{{slots}}` in the template with summarizer output. Result is appe
 
 - `markdown.ts` — canonical AI-ready format per `AI_EXPORT_SPEC.md`.
 - `json.ts` — deterministic field order, schema versioned.
-- `csv.ts` (Phase 2) — flat row-per-transaction.
-- `pdf.tsx` (Phase 2) — React PDF.
+- `csv.ts` — UTF-8 BOM spreadsheet export, one row per transaction, deterministic order.
+- `pdf.tsx` — React PDF dispatcher for full report and summary card variants.
 
-Token-aware truncation lives in the markdown formatter. Collapse order (most-to-least aggressive):
+Token-aware truncation lives in the AI-bound formatters. CSV and PDF exports set `tokenEstimate: 0` because they are not prompt payloads. Collapse order (most-to-least aggressive):
 
 1. Raw transactions section → drop to "summary only".
 2. Top transactions → drop from 10 to 5 to 3.

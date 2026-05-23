@@ -43,6 +43,7 @@ export function formatJson(bundle: AnalysisBundle, options: JsonOptions): { cont
       savingsRate: m.savingsRate,
       discretionaryRatio: m.discretionaryRatio,
       mandatoryRatio: m.mandatoryRatio,
+      recurringRatio: m.recurringRatio,
       priorPeriod: p
         ? {
             dailyBurn: p.dailyBurn,
@@ -53,6 +54,7 @@ export function formatJson(bundle: AnalysisBundle, options: JsonOptions): { cont
             savingsRate: p.savingsRate,
             discretionaryRatio: p.discretionaryRatio,
             mandatoryRatio: p.mandatoryRatio,
+            recurringRatio: p.recurringRatio,
           }
         : null,
     },
@@ -76,7 +78,21 @@ export function formatJson(bundle: AnalysisBundle, options: JsonOptions): { cont
       unit: bundle.current.cashflow.unit,
       points: bundle.current.cashflow.points,
     },
-    recurring: [], // Phase 2
+    recurring: bundle.recurring.map((r) => ({
+      ruleId: r.ruleId,
+      label: r.label,
+      cadence: r.cadence,
+      dayOfMonth: r.dayOfMonth,
+      dayOfWeek: r.dayOfWeek,
+      amount: r.amount,
+      currency: r.currency,
+      monthlyEquivalent: r.monthlyEquivalent,
+      expectedInRange: r.expectedInRange,
+      hits: r.hits,
+      periodTotal: r.periodTotal,
+      variance: r.variance,
+      pausedAt: r.pausedAt,
+    })),
     anomalies: [], // Phase 2
     behavioral: [], // Phase 3
     transactions: bundle.rawTransactions.map(stripTransaction),

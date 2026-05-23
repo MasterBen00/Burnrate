@@ -3,26 +3,45 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { createTransaction } from '@/features/expenses/actions';
+import { enqueueCreate, enqueueUpdate } from '@/features/expenses/offline';
+import { invalidateSync } from '@/core/dexie/sync';
 import { toMinorUnits } from '@/core/lib/money';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
+import { useSettingsStore } from '@/core/config/settings-store';
 
-const FormSchema = z.object({
-  kind: z.enum(['expense', 'income']),
-  amount: z
-    .string()
-    .min(1, 'Required')
-    .refine((v) => !Number.isNaN(Number(v)) && Number(v) > 0, 'Must be a positive number'),
-  accountId: z.string().min(1, 'Required'),
-  categoryId: z.string().min(1, 'Required'),
-  note: z.string().max(500).optional(),
-  date: z.string().min(1),
-});
+const FormSchema = z
+  .object({
+    kind: z.enum(['expense', 'income', 'transfer']),
+    amount: z
+      .string()
+      .min(1, 'Required')
+      .refine((v) => !Number.isNaN(Number(v)) && Number(v) > 0, 'Must be a positive number'),
+    accountId: z.string().min(1, 'Required'),
+    toAccountId: z.string().optional(),
+    categoryId: z.string().optional(),
+    note: z.string().max(500).optional(),
+    date: z.string().min(1),
+    sourceRuleId: z.string().optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.kind === 'transfer') {
+      if (!val.toAccountId) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['toAccountId'], message: 'Destination account is required.' });
+      } else if (val.toAccountId === val.accountId) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['toAccountId'], message: 'Source and destination must differ.' });
+      }
+      return;
+    }
+    if (!val.categoryId) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['categoryId'], message: 'Category is required.' });
+    }
+  });
 type FormValues = z.infer<typeof FormSchema>;
 
 const LAST_USED_ACCOUNT_KEY = 'burnrate.lastUsedAccountId';
@@ -30,23 +49,83 @@ const LAST_USED_CATEGORY_KEY = 'burnrate.lastUsedCategoryId';
 
 export type QuickAddAccount = { id: string; name: string; type: string; currency: string };
 export type QuickAddCategory = { id: string; name: string; depth: 0 | 1 };
+export type QuickAddRecurringRule = {
+  id: string;
+  label: string;
+  amount: number;
+  currency: string;
+  accountId: string;
+  categoryId: string | null;
+  kind: 'expense' | 'income';
+};
+
+export type EditInitialValues = {
+  kind: 'expense' | 'income' | 'transfer';
+  amountDisplay: string;
+  accountId: string;
+  toAccountId: string;
+  categoryId: string;
+  note: string;
+  date: string;
+  sourceRuleId: string;
+};
 
 type Props = {
   accounts: QuickAddAccount[];
   categories: QuickAddCategory[];
   defaultAccountId: string;
   defaultCategoryId: string;
+  initialDate: string;
+  mode?: 'create' | 'edit';
+  transactionId?: string;
+  editInitialValues?: EditInitialValues;
+  recurringRules?: QuickAddRecurringRule[];
 };
 
-export function QuickAddForm({ accounts, categories, defaultAccountId, defaultCategoryId }: Props) {
+export function QuickAddForm({
+  accounts,
+  categories,
+  defaultAccountId,
+  defaultCategoryId,
+  initialDate,
+  mode = 'create',
+  transactionId,
+  editInitialValues,
+  recurringRules = [],
+}: Props) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [status, setStatus] = useState<{ kind: 'idle' } | { kind: 'ok' } | { kind: 'err'; msg: string }>({
     kind: 'idle',
   });
+  const settingsDefaultAccountId = useSettingsStore((settings) => settings.defaultAccountId);
 
-  const todayLocal = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const categoryIds = useMemo(() => new Set(categories.map((c) => c.id)), [categories]);
+
+  const createDefaults: FormValues = {
+    kind: 'expense',
+    amount: '',
+    accountId: defaultAccountId,
+    toAccountId: '',
+    categoryId: defaultCategoryId,
+    note: '',
+    date: initialDate,
+    sourceRuleId: '',
+  };
+
+  const editDefaults: FormValues = editInitialValues
+    ? {
+        kind: editInitialValues.kind,
+        amount: editInitialValues.amountDisplay,
+        accountId: editInitialValues.accountId,
+        toAccountId: editInitialValues.toAccountId,
+        categoryId: editInitialValues.categoryId,
+        note: editInitialValues.note,
+        date: editInitialValues.date,
+        sourceRuleId: editInitialValues.sourceRuleId,
+      }
+    : createDefaults;
 
   const {
     register,
@@ -57,71 +136,95 @@ export function QuickAddForm({ accounts, categories, defaultAccountId, defaultCa
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
-    defaultValues: {
-      kind: 'expense',
-      amount: '',
-      accountId: defaultAccountId,
-      categoryId: defaultCategoryId,
-      note: '',
-      date: todayLocal,
-    },
+    defaultValues: mode === 'edit' ? editDefaults : createDefaults,
   });
 
-  // Restore last-used account & category on mount.
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (mode === 'edit' || typeof window === 'undefined') return;
     const lastAcct = localStorage.getItem(LAST_USED_ACCOUNT_KEY);
-    if (lastAcct && accountById.has(lastAcct)) setValue('accountId', lastAcct);
+    if (settingsDefaultAccountId && accountById.has(settingsDefaultAccountId)) {
+      setValue('accountId', settingsDefaultAccountId);
+    } else if (lastAcct && accountById.has(lastAcct)) {
+      setValue('accountId', lastAcct);
+    }
     const lastCat = localStorage.getItem(LAST_USED_CATEGORY_KEY);
     if (lastCat && categoryIds.has(lastCat)) setValue('categoryId', lastCat);
-  }, [accountById, categoryIds, setValue]);
+  }, [mode, accountById, categoryIds, settingsDefaultAccountId, setValue]);
 
+  const kind = watch('kind');
   const accountId = watch('accountId');
+  const sourceRuleId = watch('sourceRuleId');
   const currency = accountById.get(accountId)?.currency ?? DEFAULT_CURRENCY;
+  const destinationOptions = useMemo(() => accounts.filter((a) => a.id !== accountId), [accounts, accountId]);
 
   const onSubmit = (values: FormValues) => {
     const occurredAt = new Date(values.date + 'T12:00:00Z').toISOString();
     const amountMinor = toMinorUnits(Number(values.amount), currency);
+    const selectedRule = values.sourceRuleId ? recurringRules.find((r) => r.id === values.sourceRuleId) ?? null : null;
+    const ruleMatchesForm =
+      selectedRule !== null &&
+      ((selectedRule.kind === 'expense' && values.kind === 'expense') ||
+        (selectedRule.kind === 'income' && values.kind === 'income'));
+    const storedKind = ruleMatchesForm ? (selectedRule.kind === 'expense' ? 'recurring_instance' : 'income') : values.kind;
+    const stampedSourceRuleId = ruleMatchesForm ? selectedRule.id : null;
 
     startTransition(async () => {
       try {
-        await createTransaction({
-          kind: values.kind,
-          amount: amountMinor,
-          currency,
-          accountId: values.accountId,
-          categoryId: values.categoryId,
-          note: values.note?.trim() ? values.note.trim() : null,
-          occurredAt,
-          timezone: DEFAULT_TIMEZONE,
-        });
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(LAST_USED_ACCOUNT_KEY, values.accountId);
-          localStorage.setItem(LAST_USED_CATEGORY_KEY, values.categoryId);
+        if (mode === 'edit' && transactionId) {
+          await enqueueUpdate({
+            id: transactionId,
+            kind: storedKind,
+            amount: amountMinor,
+            currency,
+            accountId: values.accountId,
+            toAccountId: values.kind === 'transfer' ? values.toAccountId ?? null : null,
+            categoryId: values.kind === 'transfer' ? null : values.categoryId ?? null,
+            note: values.note?.trim() ? values.note.trim() : null,
+            occurredAt,
+            timezone: DEFAULT_TIMEZONE,
+            sourceRuleId: stampedSourceRuleId,
+          });
+          invalidateSync();
+          router.push('/transactions');
+        } else {
+          await enqueueCreate({
+            kind: storedKind,
+            amount: amountMinor,
+            currency,
+            accountId: values.accountId,
+            toAccountId: values.kind === 'transfer' ? values.toAccountId ?? null : null,
+            categoryId: values.kind === 'transfer' ? null : values.categoryId ?? null,
+            note: values.note?.trim() ? values.note.trim() : null,
+            occurredAt,
+            timezone: DEFAULT_TIMEZONE,
+            sourceRuleId: stampedSourceRuleId,
+          });
+          invalidateSync();
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(LAST_USED_ACCOUNT_KEY, values.accountId);
+            if (values.kind !== 'transfer' && values.categoryId) {
+              localStorage.setItem(LAST_USED_CATEGORY_KEY, values.categoryId);
+            }
+          }
+          reset({
+            kind: values.kind,
+            amount: '',
+            accountId: values.accountId,
+            toAccountId: '',
+            categoryId: values.kind === 'transfer' ? '' : values.categoryId,
+            note: '',
+            date: initialDate,
+            sourceRuleId: '',
+          });
+          setStatus({ kind: 'ok' });
         }
-        reset({
-          kind: values.kind,
-          amount: '',
-          accountId: values.accountId,
-          categoryId: values.categoryId,
-          note: '',
-          date: todayLocal,
-        });
-        setStatus({ kind: 'ok' });
       } catch (e) {
         setStatus({ kind: 'err', msg: e instanceof Error ? e.message : 'Failed to save' });
       }
     });
   };
 
-  if (accounts.length === 0) {
-    return (
-      <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
-        No accounts yet. Add one in <span className="font-medium">Accounts</span> first.
-      </div>
-    );
-  }
-  if (categories.length === 0) {
+  if (categories.length === 0 && mode === 'create') {
     return (
       <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
         No categories yet. Add one in <span className="font-medium">Categories</span> first.
@@ -131,8 +234,43 @@ export function QuickAddForm({ accounts, categories, defaultAccountId, defaultCa
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      {recurringRules.length > 0 && (
+        <div className="space-y-1.5">
+          <Label htmlFor="sourceRuleId">Recurring rule (optional)</Label>
+          <div className="flex gap-2">
+            <Select
+              id="sourceRuleId"
+              {...register('sourceRuleId')}
+              onChange={(e) => {
+                const id = e.target.value;
+                setValue('sourceRuleId', id);
+                if (!id) return;
+                const rule = recurringRules.find((r) => r.id === id);
+                if (!rule) return;
+                setValue('amount', (rule.amount / 100).toString());
+                setValue('accountId', rule.accountId);
+                if (rule.categoryId) setValue('categoryId', rule.categoryId);
+                setValue('kind', rule.kind === 'income' ? 'income' : 'expense');
+              }}
+            >
+              <option value="">— none —</option>
+              {recurringRules.map((rule) => (
+                <option key={rule.id} value={rule.id}>
+                  {rule.label}
+                </option>
+              ))}
+            </Select>
+            {sourceRuleId ? (
+              <Button type="button" variant="outline" onClick={() => setValue('sourceRuleId', '')}>
+                Clear
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      )}
+
       <div className="flex gap-2" role="radiogroup" aria-label="Transaction kind">
-        {(['expense', 'income'] as const).map((k) => (
+        {(['expense', 'income', 'transfer'] as const).map((k) => (
           <label
             key={k}
             className="flex-1 cursor-pointer rounded-md border border-border px-3 py-2 text-center text-sm capitalize has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-foreground"
@@ -151,13 +289,13 @@ export function QuickAddForm({ accounts, categories, defaultAccountId, defaultCa
             inputMode="decimal"
             placeholder="0"
             autoComplete="off"
-            autoFocus
+            autoFocus={mode === 'create'}
             {...register('amount')}
           />
           {errors.amount && <p className="text-xs text-danger">{errors.amount.message}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="account">Account</Label>
+          <Label htmlFor="account">From account</Label>
           <Select id="account" {...register('accountId')}>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
@@ -168,17 +306,38 @@ export function QuickAddForm({ accounts, categories, defaultAccountId, defaultCa
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="category">Category</Label>
-        <Select id="category" {...register('categoryId')}>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.depth === 1 ? '    ' : ''}
-              {c.name}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {kind === 'transfer' ? (
+        <div className="space-y-1.5">
+          <Label htmlFor="toAccountId">To account</Label>
+          {destinationOptions.length === 0 ? (
+            <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+              Add another account to create a transfer.
+            </p>
+          ) : null}
+          <Select id="toAccountId" disabled={destinationOptions.length === 0} {...register('toAccountId')}>
+            <option value="">Select destination account</option>
+            {destinationOptions.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </Select>
+          {errors.toAccountId && <p className="text-xs text-danger">{errors.toAccountId.message}</p>}
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <Label htmlFor="category">Category</Label>
+          <Select id="category" {...register('categoryId')}>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.depth === 1 ? '    ' : ''}
+                {c.name}
+              </option>
+            ))}
+          </Select>
+          {errors.categoryId && <p className="text-xs text-danger">{errors.categoryId.message}</p>}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
@@ -192,11 +351,24 @@ export function QuickAddForm({ accounts, categories, defaultAccountId, defaultCa
       </div>
 
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending} className="min-w-28">
-          {isPending ? 'Saving…' : 'Add'}
+        <Button
+          type="submit"
+          disabled={isPending || (kind === 'transfer' && destinationOptions.length === 0)}
+          className="min-w-28"
+        >
+          {isPending ? 'Saving...' : mode === 'edit' ? 'Update' : 'Add'}
         </Button>
-        {status.kind === 'ok' && <span className="text-xs text-positive">Saved.</span>}
+        {mode === 'create' && status.kind === 'ok' && <span className="text-xs text-positive">Saved.</span>}
         {status.kind === 'err' && <span className="text-xs text-danger">{status.msg}</span>}
+        {mode === 'edit' && (
+          <button
+            type="button"
+            className="text-sm text-muted-foreground hover:text-foreground"
+            onClick={() => router.push('/transactions')}
+          >
+            Cancel
+          </button>
+        )}
       </div>
     </form>
   );

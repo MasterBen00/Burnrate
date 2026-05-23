@@ -11,27 +11,18 @@ import { Select } from '@/components/ui/select';
 import { createAccount } from '@/features/accounts/actions';
 import { toMinorUnits } from '@/core/lib/money';
 import { ACCOUNT_TYPES, DEFAULT_CURRENCY } from '@/core/config/constants';
+import { AccountBasicsInputSchema } from '@/features/accounts/dto';
+import { ACCOUNT_TYPE_LABELS } from '@/features/accounts/labels';
 
 const FormSchema = z.object({
-  name: z.string().min(1, 'Required').max(80),
-  type: z.enum(ACCOUNT_TYPES),
+  name: AccountBasicsInputSchema.shape.name,
+  type: AccountBasicsInputSchema.shape.type,
   currency: z.string().length(3),
   openingBalance: z
     .string()
     .refine((v) => v === '' || !Number.isNaN(Number(v)), 'Must be a number'),
 });
 type FormValues = z.infer<typeof FormSchema>;
-
-const TYPE_LABEL: Record<(typeof ACCOUNT_TYPES)[number], string> = {
-  cash: 'Cash',
-  bank: 'Bank',
-  card: 'Card',
-  savings: 'Savings',
-  emergency: 'Emergency fund',
-  bkash: 'bKash',
-  nagad: 'Nagad',
-  digital_wallet: 'Digital wallet',
-};
 
 export function AddAccountForm() {
   const [isPending, startTransition] = useTransition();
@@ -82,7 +73,7 @@ export function AddAccountForm() {
           <Select id="type" {...register('type')}>
             {ACCOUNT_TYPES.map((t) => (
               <option key={t} value={t}>
-                {TYPE_LABEL[t]}
+                {ACCOUNT_TYPE_LABELS[t]}
               </option>
             ))}
           </Select>
@@ -102,7 +93,7 @@ export function AddAccountForm() {
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={isPending} className="min-w-28">
-          {isPending ? 'Saving…' : 'Add account'}
+          {isPending ? 'Saving...' : 'Add account'}
         </Button>
         {status.kind === 'ok' && <span className="text-xs text-positive">Added.</span>}
         {status.kind === 'err' && <span className="text-xs text-danger">{status.msg}</span>}

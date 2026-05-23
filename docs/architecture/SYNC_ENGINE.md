@@ -1,8 +1,10 @@
 # Sync Engine
 
-**Status in MVP:** stub. The engine signature exists; the body is `TODO`. MVP requires online for writes.
+**Status (2026-05-22):** Read-cache + offline writes implemented for transactions. Accounts/categories remain online-only.
 
-**Status in Phase 2:** active.
+- **Reads:** Dexie IndexedDB cache. `SyncProvider` runs `syncAll()` on app mount with a 5-minute TTL. Full table dumps via server actions. Three `useLiveQuery` hooks for client components.
+- **Writes:** Offline-capable for transactions. `enqueueCreate/Update/Delete` in `features/expenses/offline.ts` write to Dexie optimistically and queue an `OutboxRow`. `FlushProvider` drains the queue via `core/dexie/flusher.ts` (exponential backoff, 5 max attempts, parks on failure). Server actions are idempotent (`applyOutboxCreate` uses `onConflictDoNothing`).
+- **Outbox:** Implemented for transactions. Accounts/categories remain Phase 2.
 
 ---
 

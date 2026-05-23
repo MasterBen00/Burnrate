@@ -2,58 +2,121 @@
 
 _Single source of truth for what exists and what's next. Update at every Session End._
 
-**Last updated:** 2026-05-22
-**Updated by:** Session 6 — F005 (Exports). **MVP COMPLETE.**
+**Last updated:** 2026-05-23
+**Updated by:** Session 17 - F006 recurring rules completed. **ALL PRE-DEPLOY FEATURES + RECURRING RULES + EXPORT FORMATS SHIPPED. Ready for Vercel deploy.**
 
 ---
 
 ## Completed
 
-- [x] Documentation system + `CLAUDE.md`; ADRs 0001–0006.
+- [x] **F006 - Recurring rules (Session 17).**
+  - `/recurring` route with rule create/edit/pause/resume UI, active/paused lists, NavBar link, and Dexie sync support.
+  - `RecurringRuleSchema` in `core/domain/recurringRule.ts` is the Zod source of truth for rule rows, DTOs, and export shapes.
+  - Pure `computeRecurringMatches` analyzer powers export section 7 with expected amount, hits, period total, and variance per rule.
+  - `recurringRatio` is computed in the dashboard pipeline and emitted in Markdown/PDF headline metrics and JSON metrics.
+  - Quick-add and `/transactions/[id]/edit` expose an optional recurring-rule selector; selecting a rule prefills transaction fields and stamps `sourceRuleId`.
+  - `docs/exports/AI_EXPORT_SPEC.md` amended for the new section 7 columns and `RecurringMatch` JSON shape; schema version remains `1.0.0`.
+  - Verification: `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (82 passing), and `npm run build` pass.
+- [x] Documentation system + `CLAUDE.md`; ADRs 0001-0006.
 - [x] Drizzle schema (Turso/libSQL) + Dexie mirror; Next.js 15 / Tailwind / shadcn / libSQL scaffold.
 - [x] Domain Zod schemas, `core/config/`, AI export spec.
-- [x] **F001 — Expenses (data layer + minimal UI).**
-- [x] **F002 — Accounts (full slice).**
-- [x] **F003 — Categories (full slice, full default tree).**
-- [x] **F004 — Dashboard (pure analytics layer + UI).**
-- [x] **F005 — Exports (the marquee).**
+- [x] **F001 - Expenses (data layer + minimal UI).**
+- [x] **F002 - Accounts (full slice).**
+- [x] **F003 - Categories (full slice, full default tree).**
+- [x] **F004 - Dashboard (pure analytics layer + UI).**
+- [x] **F005 - Exports (the marquee).**
   - **Pure pipeline** (`src/core/exports/`):
-    - `analyzers/analysisBundle.ts` — composes current + prior-period dashboard runs, builds `AccountSnapshot[]`, normalizes raw transactions, computes a deterministic FNV-1a `sourceHash`.
-    - `analyzers/tldr.ts` — rule-based, deterministic TL;DR paragraph (no LLM).
-    - `prompt-builders/index.ts` — fills `PromptSlots` from a bundle, renders the chosen template + 2 alternates.
-    - `formatters/markdown.ts` — 11-section canonical format per `AI_EXPORT_SPEC.md`. Token-aware collapse order: §10 → §5 → §6 → §4. TL;DR / Headline / Anomalies never collapse.
-    - `formatters/json.ts` — schema 1.0.0, deterministic key order, minor units.
-    - `exporters/RangeExporter.ts` — pure orchestrator.
+    - `analyzers/analysisBundle.ts` composes current + prior-period dashboard runs, builds `AccountSnapshot[]`, normalizes raw transactions, computes a deterministic FNV-1a `sourceHash`.
+    - `analyzers/tldr.ts` is a rule-based, deterministic TL;DR paragraph (no LLM).
+    - `prompt-builders/index.ts` fills `PromptSlots` from a bundle, renders the chosen template + 2 alternates.
+    - `formatters/markdown.ts` produces the 11-section canonical format per `AI_EXPORT_SPEC.md`. Token-aware collapse order: section 10, then 5, then 6, then 4. TL;DR / Headline / Anomalies never collapse.
+    - `formatters/json.ts` emits schema 1.0.0, deterministic key order, minor units.
+    - `exporters/RangeExporter.ts` is the pure orchestrator.
   - **AI subsystem** (`src/core/ai/`):
-    - `sparkline.ts` — 8-level ASCII bar string.
-    - `summarizers/index.ts` — compact entity summaries for prompts.
-    - `prompts/index.ts` — registry + `renderPrompt`.
+    - `sparkline.ts` creates an 8-level ASCII bar string.
+    - `summarizers/index.ts` creates compact entity summaries for prompts.
+    - `prompts/index.ts` exposes the registry + `renderPrompt`.
     - 3 templates: `general-analysis.ts`, `survival-focus.ts`, `savings-focus.ts`.
   - **Tests** (Vitest):
-    - `markdown.test.ts` — verifies all 11 sections, prior-period Δ, empty-state, byte-equal determinism.
-    - `json.test.ts` — verifies canonical top-level key order, Zod round-trip of emitted transactions, determinism.
-    - 7 new tests, **33 passing total**.
+    - `markdown.test.ts` verifies all 11 sections, prior-period delta, empty-state, byte-equal determinism.
+    - `json.test.ts` verifies canonical top-level key order, Zod round-trip of emitted transactions, determinism.
+    - 7 export tests, 33 passing tests at F005 completion.
   - **Feature slice** (`src/features/exports/`):
-    - `dto.ts` — Zod for `ExportRequest`, format / model / intent enums + label maps.
-    - `actions.ts` — `generateExport()` server action; loads DB, hands to pure exporter, returns `ExportArtifact`. Per `BOUNDARY_RULES.md` the action does I/O, the exporter doesn't.
-    - `components/client/ExportsClient.tsx` + `ExportForm.tsx` + `ExportPreview.tsx`.
-  - **Route** `/exports` — period selector (5 presets + custom), format toggle, target-model selector (5 models), intent selector (3 templates), live preview, **Copy** (clipboard), **Download** (`.md` or `.json`). Metadata shows token estimate, schema version, source hash, and any collapsed sections.
+    - `dto.ts` defines Zod for `ExportRequest`, format / model / intent enums + label maps.
+    - `actions.ts` contains `generateExport()` server action; loads DB, hands to pure exporter, returns `ExportArtifact`. Per `BOUNDARY_RULES.md` the action does I/O, the exporter does not.
+    - `components/client/ExportsClient.tsx`, `ExportForm.tsx`, and `ExportPreview.tsx`.
+  - **Route** `/exports`: period selector (5 presets + custom), format toggle, target-model selector (5 models), intent selector (3 templates), live preview, Copy, Download (`.md` or `.json`). Metadata shows token estimate, schema version, source hash, and any collapsed sections.
   - Nav links to `/exports` added on every route.
+- [x] **Post-MVP F002-edit-ui - Account edit UI.**
+  - `/accounts` account cards now support inline rename and account-type changes.
+  - The edit form uses `AccountBasicsInputSchema` from `features/accounts/dto.ts`; `UpdateAccountInputSchema` derives name/type fields from that schema.
+  - Archive/restore controls moved into `AccountCard`; the old standalone `ArchiveAccountButton` was deleted.
+  - Shared account type labels live in `src/features/accounts/labels.ts`.
+- [x] **Post-MVP F003-edit-ui - Category edit UI.**
+  - `/categories` category cards now support inline rename, nature changes, recolor, and reparenting.
+  - The edit form uses `CategoryBasicsInputSchema` from `features/categories/dto.ts`; `UpdateCategoryInputSchema` derives editable fields from that schema.
+  - Archive/restore controls moved into `CategoryCard`; the old standalone `ArchiveCategoryButton` was deleted.
+  - Shared category nature labels/classes and color palette live in `src/features/categories/labels.ts`.
+  - Parent reassign is exposed only when the category has no children, so the UI does not create depth-3 trees.
+- [x] **Post-MVP F001 transfer-ui - Quick-add transfer flow.**
+  - Quick-add kind selector now includes `transfer`.
+  - Transfer mode captures `accountId` as source and `toAccountId` as destination; destination must differ from source.
+  - Category is required for `expense`/`income` and omitted for `transfer` (stored as `null`).
+  - Home header copy now reflects all supported quick-add kinds.
+- [x] **Offline writes — outbox + flusher (Session 11).**
+  - `enqueueCreate`, `enqueueUpdate`, `enqueueDelete` in `features/expenses/offline.ts` write optimistically to Dexie and queue an outbox row.
+  - `core/dexie/flusher.ts`: serial flush loop with exponential backoff (1s base, 30s cap, 5 max attempts), parks permanently-failing rows.
+  - `FlushProvider` (app-level client component): flushes on mount, on `window.online`, and every 60s.
+  - `applyOutboxCreate` server action in `features/expenses/actions.ts`: idempotent INSERT OR IGNORE for replay safety.
+  - `OutboxBadge`: fixed banner shown when parked rows exist.
+  - 8 new tests (offline.test.ts) + 6 flusher tests. Build clean.
+- [x] **F005 Phase 2 export formats - CSV + PDF (Session 12).**
+  - `csv` export emits UTF-8 BOM CSV with deterministic transaction ordering, account/category resolution, transfer destination column, and RFC 4180 quoting.
+  - `pdf-report` and `pdf-summary` export base64-encoded PDF bytes through the existing server-action boundary with `mimeType: application/pdf`.
+  - `RangeExporter` is now async and dispatches Markdown, JSON, CSV, PDF report, and PDF summary formats from the same pure `AnalysisBundle`.
+  - `/exports` shows all format options, hides model/intent controls for non-AI formats, previews text formats, and renders a PDF download card for PDF formats.
+  - `@react-pdf/renderer` uses the React 19-compatible `^4.5.1` line and is server-externalized in Next config.
+  - Verification: `npx tsc --noEmit`, `npx vitest run` (55 passing), and `npm run build` pass.
+- [x] **Pre-deploy polish (Session 13).**
+  - `QuickAddForm` now reads `useSettingsStore().defaultAccountId` on the client; explicit Settings default takes precedence over last-used account, then falls back to the server seed.
+  - `/categories` add/edit forms now include a curated Lucide icon picker; category cards render stored icons.
+  - Dashboard charts are dynamically split behind `DashboardCharts` islands, reducing `/dashboard` First Load from 229 kB to 119 kB.
+  - Verification: `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (55 passing), and `npm run build` pass.
+- [x] **Refresh runtime fix (Session 14).**
+  - `SyncProvider` and `FlushProvider` no longer import server actions directly from client modules.
+  - `layout.tsx` imports the server actions and passes them into the client providers as server-action props, keeping the client/server boundary explicit.
+  - Verification: `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npx vitest run` (55 passing), and production root route HTTP 200 on `next start -p 3100`.
+- [x] **Dev service-worker cleanup (Session 15).**
+  - Added `DevServiceWorkerCleanup` in the document head for `NODE_ENV=development`.
+  - It unregisters stale localhost service workers, deletes Workbox caches, and reloads once only when a worker was removed.
+  - This fixes refresh-time `webpack.js` `undefined.call` failures caused by old PWA precache manifests requesting deleted `/_next/static/chunks/*.js` files in dev.
+  - Verification: `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (55 passing), and `npm run build` pass.
+- [x] **Learning docs (Session 16).**
+  - `docs/learning/NEXTJS_FROM_SCRATCH_PRO_GUIDE.md` is now a comprehensive 60-section guide for learning modern Next.js from a Vue 2 SPA background.
+  - It covers the React bridge, App Router fundamentals, server/client boundaries, Server Actions, Route Handlers, caching, rendering, metadata, deployment, debugging, professional rules, a hands-on feature walkthrough, and decision trees.
+  - `docs/learning/NEXTJS_AND_STACK_GUIDE.md` explains the Burnrate-specific stack, and `docs/learning/FREE_VERCEL_TURSO_DEPLOYMENT_GUIDE.md` covers free Vercel + Turso deployment.
+- [x] **Pre-deploy feature set (Session 10) — all 4 features, branch `feat/pre-deploy-complete`.**
+  - **Transaction Edit Page** — `/transactions/[id]/edit` (server component). `QuickAddForm` extended with `mode='edit'` + `editInitialValues`; `EditTransactionClient` wrapper; full `updateTransaction` server action with all fields; edit links (pencil icon) in `RecentTransactions` and history table.
+  - **Transaction History Page** — `/transactions` (server component). URL-param filters: from/to date, accountId, categoryId, kind, search note (`q`), page. 25 rows/page, server-rendered Prev/Next pagination. `TransactionFilters` client component pushes filter changes to URL. `TransactionTable` shared server component used by both history and home page Recent list. `transactionsFiltered` query added to `features/expenses/queries.ts`.
+  - **Settings Page** — `/settings` (server + client split). Zustand `persist` store at `core/config/settings-store.ts` (key `burnrate-settings`). Schema: currency (BDT/USD/EUR/GBP), timezone (string, '' = browser default), defaultAccountId, theme (light/dark/system). `ThemeScript` server component injects inline script for SSR-safe theme init (no next-themes). `ThemeSync` client component applies `.dark` class at runtime. `SettingsForm` client component — live-persists all changes immediately on change, no save button.
+  - **Dexie Read-Cache** — true offline reads. `core/dexie/sync.ts`: `syncAll(dumps)` (TTL 5 min), `invalidateSync()`, `getSyncAge()`. `SyncProvider` client component in `layout.tsx` runs `syncAll` on mount. Three dump server actions (`dumpTransactions`, `dumpAccounts`, `dumpCategories`) query full tables via Drizzle + Zod-parse. Three `useLiveQuery` hooks: `useTransactions(filters?)`, `useAccounts()`, `useCategories()`. `invalidateSync()` called from `QuickAddForm` and `DeleteTransactionButton` after successful mutations. Boundary: `core/dexie/sync.ts` accepts dump fns as parameters (not direct feature imports). 
+  - **Shared NavBar** — `NavBar` server component in `app/_components/` with 7 links (Home, Transactions, Dashboard, Accounts, Categories, Exports, Settings). Replaces inline nav on all 7 pages.
+  - Build: tsc clean, 47/47 Vitest tests passing, `next build` succeeds across 10 routes. **NOT YET COMMITTED** — user will commit manually.
 
 ## In Progress
 
-_(none — MVP handoff)_
+_(none)_
 
 ## Blocked
 
 _(none)_
 
-## MVP Acceptance — status
+## MVP Acceptance - status
 
 | Criterion (from `MVP_SCOPE.md` / `005-exports.md`) | Status |
 |---|---|
-| 1. Maintainer can log ≥1 expense per day | Done (F001). Manual usage starts now. |
-| 2. Monthly Markdown export → Claude → useful analysis in one shot | Pipeline ready. **First real-world test pending.** |
+| 1. Maintainer can log >=1 expense per day | Done (F001). Manual usage starts after deploy. |
+| 2. Monthly Markdown export -> Claude/ChatGPT -> useful analysis in one shot | Pipeline ready. User is deferring the first real-world smoke test until deployment/full app completion. |
 | 3. Dashboard loads on mid-range mobile in <2s on 4G | Architecture supports it; real-device test pending. |
 | 4. Zero data loss across 30 days | Pending real-world usage. |
 | 5. <5 production errors in first 30 days | Pending deploy. |
@@ -63,32 +126,40 @@ _(none)_
 
 ## Next Recommended Step
 
-**Manual smoke test, then deploy to Vercel.** The codebase is feature-complete for MVP. The remaining open work is empirical:
+**Deploy to Vercel.** All pre-deploy features are implemented and the build is clean. The app is production-ready.
 
-1. Use `/exports` to generate a Markdown for the last 30 days. Paste into Claude. Confirm the analysis is useful in a single shot.
-2. Provision a Turso DB, set env vars in Vercel, deploy.
-3. Use the app daily; log issues in `KNOWN_ISSUES`.
+Recommended deploy sequence:
 
-After 1-2 weeks of usage, the natural next session is **Phase 2 setup**: pick the highest-pain item from real usage (almost certainly account/category edit forms, or recurring expenses) and run a fresh feature spec → SPRINT cycle.
+1. Commit + push branch `feat/pre-deploy-complete` and merge to `master`.
+2. Provision Turso production database and run `drizzle-kit migrate`.
+3. Create Vercel project, link to repo, set env vars (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`).
+4. Deploy and smoke-test all routes: `/`, `/transactions`, `/transactions/[id]/edit`, `/dashboard`, `/accounts`, `/categories`, `/recurring`, `/exports`, `/settings`.
+5. Log real transactions and validate derived balances on `/accounts`.
+6. Generate a Markdown export for 30 days, paste into Claude/ChatGPT — verify the analysis is useful in one shot.
+
+See `docs/deployment/VERCEL.md` for detailed deploy steps.
 
 ## Known Issues
 
-- **No edit UI for accounts or categories** (update actions exist; client forms deferred).
-- **No icon picker** for categories.
 - **No drag-to-reorder.**
-- **Transfer kind not exposed in Quick-add.** Schema supports it; needs destination-account selector.
-- **Recurring / anomaly / behavioral sections in exports are placeholders** ("No findings"). Real detection is Phase 2/3 per spec.
-- **`/dashboard` First-Load = 229 kB** (Recharts). Other routes 133-142 kB.
+- **Anomaly / behavioral sections in exports are placeholders** ("No findings"). Real detection is Phase 2/3 per spec.
 - **Export pipeline fetches ALL transactions** to compute runway against full history. Move to a SQL aggregate if `BUDGETS.md` thresholds tighten.
-- **CSV and PDF formatters not implemented** (Phase 2 per spec).
+- **Dexie `useTransactions` hook filters in JS** after full table fetch — fine for personal-scale data but not indexed. Phase 2: add Dexie compound indexes for date range.
+- **Theme system preference live-update missing** — if the user changes their OS theme preference while the app is open with `theme=system`, the UI won't update until next navigation. Phase 2: add `matchMedia` listener in `ThemeSync`.
 
 ## Bundle (current)
 
+From `npm run build` on 2026-05-23 (post F006 recurring rules):
+
 ```
-/             3.16 kB feature  ·  142 kB First Load JS
-/accounts     2.67 kB feature  ·  142 kB First Load JS
-/categories   2.44 kB feature  ·  142 kB First Load JS
-/dashboard    113 kB feature   ·  229 kB First Load JS   ← Recharts route-scoped
-/exports      3.54 kB feature  ·  133 kB First Load JS   ← pure TS formatters
-/api/health   122 B            ·  105 kB
+/                          465 B   - 178 kB First Load JS
+/accounts                  5.3 kB  - 144 kB First Load JS
+/categories                8.18 kB - 147 kB First Load JS
+/dashboard                 3 kB    - 119 kB First Load JS
+/exports                   4.72 kB - 134 kB First Load JS
+/recurring                 6.07 kB - 176 kB First Load JS
+/settings                  3 kB    - 132 kB First Load JS
+/transactions              4.39 kB - 164 kB First Load JS
+/transactions/[id]/edit    396 B   - 178 kB First Load JS
+/api/health                122 B   - 105 kB
 ```

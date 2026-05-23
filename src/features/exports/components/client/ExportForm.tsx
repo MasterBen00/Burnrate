@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { generateExport } from '@/features/exports/actions';
 import {
+  FORMAT_LABELS,
   INTENT_LABELS,
   MODEL_LABELS,
   type ExportFormat,
@@ -38,13 +39,12 @@ export function ExportForm({ onArtifact }: Props) {
   const [model, setModel] = useState<ModelTarget>('claude-sonnet');
   const [intent, setIntent] = useState<PromptIntent>('general');
   const [error, setError] = useState<string | null>(null);
+  const isAiFormat = format === 'markdown' || format === 'json';
 
-  // Cheap live estimate of the *raw transaction count* the export will likely include
-  // (not actual token count — that requires running the pipeline).
   const rangeLabel = useMemo(() => {
     if (preset !== 'custom') return PRESETS.find((p) => p.id === preset)!.label;
-    if (!customFrom || !customTo) return 'Custom · pick dates';
-    return `${customFrom} → ${customTo}`;
+    if (!customFrom || !customTo) return 'Custom - pick dates';
+    return `${customFrom} to ${customTo}`;
   }, [preset, customFrom, customTo]);
 
   const submit = () => {
@@ -109,39 +109,46 @@ export function ExportForm({ onArtifact }: Props) {
         <p className="mt-2 text-xs text-muted-foreground">Range: {rangeLabel}</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className={`grid grid-cols-1 gap-3 ${isAiFormat ? 'sm:grid-cols-3' : 'sm:max-w-xs'}`}>
         <div className="space-y-1.5">
           <Label htmlFor="format">Format</Label>
           <Select id="format" value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
-            <option value="markdown">Markdown</option>
-            <option value="json">JSON</option>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="model">Target model</Label>
-          <Select id="model" value={model} onChange={(e) => setModel(e.target.value as ModelTarget)}>
-            {Object.entries(MODEL_LABELS).map(([id, label]) => (
+            {Object.entries(FORMAT_LABELS).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>
             ))}
           </Select>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="intent">Intent</Label>
-          <Select id="intent" value={intent} onChange={(e) => setIntent(e.target.value as PromptIntent)}>
-            {Object.entries(INTENT_LABELS).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </div>
+        {isAiFormat && (
+          <>
+            <div className="space-y-1.5">
+              <Label htmlFor="model">Target model</Label>
+              <Select id="model" value={model} onChange={(e) => setModel(e.target.value as ModelTarget)}>
+                {Object.entries(MODEL_LABELS).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="intent">Intent</Label>
+              <Select id="intent" value={intent} onChange={(e) => setIntent(e.target.value as PromptIntent)}>
+                {Object.entries(INTENT_LABELS).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="flex items-center gap-3">
         <Button type="button" disabled={isPending} onClick={submit} className="min-w-32">
-          {isPending ? 'Generating…' : 'Generate'}
+          {isPending ? 'Generating...' : 'Generate'}
         </Button>
         {error && <span className="text-xs text-danger">{error}</span>}
       </div>

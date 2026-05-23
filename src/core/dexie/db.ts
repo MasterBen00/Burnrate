@@ -1,6 +1,7 @@
 import 'client-only';
 import Dexie, { type Table } from 'dexie';
 import type { Transaction, Account, Category } from '@/core/domain/transaction';
+import type { RecurringRule } from '@/core/domain/recurringRule';
 
 export type OutboxRow = {
   id: string;
@@ -24,6 +25,7 @@ class BurnrateDb extends Dexie {
   transaction_tags!: Table<{ transactionId: string; tagId: string }, [string, string]>;
   outbox!: Table<OutboxRow, string>;
   meta!: Table<MetaRow, string>;
+  recurringRules!: Table<RecurringRule, string>;
 
   constructor() {
     super('burnrate');
@@ -36,6 +38,9 @@ class BurnrateDb extends Dexie {
       transaction_tags: '[transactionId+tagId], tagId',
       outbox: 'id, status, nextAttemptAt, createdAt',
       meta: 'key',
+    });
+    this.version(2).stores({
+      recurringRules: 'id, accountId, categoryId, pausedAt, kind, cadence',
     });
   }
 }

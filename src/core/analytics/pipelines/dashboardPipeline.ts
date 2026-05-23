@@ -10,6 +10,7 @@ import { discretionaryRatio, mandatoryRatio } from '@/core/analytics/metrics/dis
 import { categoryBreakdown, type CategoryBreakdownItem } from '@/core/analytics/metrics/categoryBreakdown';
 import { cashflowSeries, type CashflowPoint, type CashflowUnit } from '@/core/analytics/metrics/cashflow';
 import { topTransactions } from '@/core/analytics/metrics/topTransactions';
+import { recurringRatio } from '@/core/analytics/metrics/recurringRatio';
 
 /**
  * Single source of truth for "what the dashboard shows" and the data shape exports
@@ -26,6 +27,7 @@ export type DashboardMetrics = {
   savingsRate: number | null;
   discretionaryRatio: number | null;
   mandatoryRatio: number | null;
+  recurringRatio: number;
 };
 
 export type DashboardData = {
@@ -69,6 +71,7 @@ export function runDashboardPipeline(input: DashboardInput): DashboardData {
     savingsRate: savingsRate({ transactions, range }),
     discretionaryRatio: discretionaryRatio({ transactions, categories, range }),
     mandatoryRatio: mandatoryRatio({ transactions, categories, range }),
+    recurringRatio: recurringRatio({ transactions, range }),
   };
 
   const cashflow = cashflowSeries({ transactions, range });

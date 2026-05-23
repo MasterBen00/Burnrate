@@ -22,16 +22,3 @@ export type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: 
 export type Cursor = string & { readonly __brand: 'Cursor' };
 export type Page<T> = { items: T[]; nextCursor: Cursor | null };
 
-/**
- * Export contract shape (mirrors docs/exports/JSON_SCHEMA.md at type level).
- * Full Zod definition lives in core/exports/exporters when the pipeline is implemented.
- */
-export type ExportArtifact = {
-  content: string;
-  format: 'markdown' | 'json' | 'csv' | 'pdf';
-  range: { start: ISOString; end: ISOString };
-  tokenEstimate: number;
-  sourceHash: string;
-  schemaVersion: string;
-  generatedAt: ISOString;
-};

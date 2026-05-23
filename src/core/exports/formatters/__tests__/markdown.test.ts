@@ -3,6 +3,7 @@ import { runRangeExporter } from '../../exporters/RangeExporter';
 import type { Transaction } from '@/core/domain/transaction';
 import type { Account } from '@/core/domain/account';
 import type { Category } from '@/core/domain/category';
+import type { RecurringRule } from '@/core/domain/recurringRule';
 
 const range = { start: '2026-05-01T00:00:00.000Z', end: '2026-05-31T23:59:59.999Z' };
 const generatedAt = '2026-06-01T00:00:00.000Z';
@@ -31,6 +32,23 @@ const category = (id: string, name: string, nature: Category['nature']): Categor
   archivedAt: null,
   createdAt: '2026-04-01T00:00:00.000Z',
   updatedAt: '2026-04-01T00:00:00.000Z',
+});
+
+const recurringRule = (overrides: Partial<RecurringRule> & Pick<RecurringRule, 'id' | 'label'>): RecurringRule => ({
+  amount: 28_000,
+  currency: 'BDT',
+  accountId: 'A',
+  categoryId: 'rent',
+  kind: 'expense',
+  cadence: 'monthly',
+  dayOfMonth: 5,
+  dayOfWeek: null,
+  startDate: '2026-01-01T00:00:00.000Z',
+  endDate: null,
+  pausedAt: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  ...overrides,
 });
 
 const tx = (overrides: Partial<Transaction> & Pick<Transaction, 'id'>): Transaction => ({
@@ -73,8 +91,8 @@ const CATEGORIES: Category[] = [
 ];
 
 describe('runRangeExporter — markdown', () => {
-  it('produces the canonical 11 sections', () => {
-    const artifact = runRangeExporter({
+  it('produces the canonical 11 sections', async () => {
+    const artifact = await runRangeExporter({
       request: {
         range,
         format: 'markdown',
@@ -104,7 +122,7 @@ describe('runRangeExporter — markdown', () => {
     expect(artifact.content).toContain('## 11. Pre-built Prompts');
   });
 
-  it('is byte-equal across runs (determinism rule)', () => {
+  it('is byte-equal across runs (determinism rule)', async () => {
     const req = {
       range,
       format: 'markdown' as const,
@@ -114,13 +132,13 @@ describe('runRangeExporter — markdown', () => {
       timezone: 'Asia/Dhaka',
       generatedAt,
     };
-    const a = runRangeExporter({ request: req, transactions: FIXTURE_TX, accounts: ACCOUNTS, categories: CATEGORIES }).content;
-    const b = runRangeExporter({ request: req, transactions: FIXTURE_TX, accounts: ACCOUNTS, categories: CATEGORIES }).content;
+    const a = (await runRangeExporter({ request: req, transactions: FIXTURE_TX, accounts: ACCOUNTS, categories: CATEGORIES })).content;
+    const b = (await runRangeExporter({ request: req, transactions: FIXTURE_TX, accounts: ACCOUNTS, categories: CATEGORIES })).content;
     expect(a).toBe(b);
   });
 
-  it('emits prior-period Δ columns when comparable data exists', () => {
-    const artifact = runRangeExporter({
+  it('emits prior-period Δ columns when comparable data exists', async () => {
+    const artifact = await runRangeExporter({
       request: {
         range,
         format: 'markdown',
@@ -138,8 +156,8 @@ describe('runRangeExporter — markdown', () => {
     expect(artifact.content).toMatch(/\| Monthly burn \|[^|]+\|[^|]+\| [+-]?\d+% \|/);
   });
 
-  it('handles zero-transaction periods gracefully', () => {
-    const empty = runRangeExporter({
+  it('handles zero-transaction periods gracefully', async () => {
+    const empty = await runRangeExporter({
       request: {
         range,
         format: 'markdown',
@@ -158,5 +176,37 @@ describe('runRangeExporter — markdown', () => {
     for (const h of ['## 1.', '## 2.', '## 6.', '## 10.', '## 11.']) {
       expect(empty.content).toContain(h);
     }
+  });
+
+  it('populates section 7 recurring rows and headline recurring ratio', async () => {
+    const artifact = await runRangeExporter({
+      request: {
+        range,
+        format: 'markdown',
+        modelTarget: 'generic',
+        intent: 'general',
+        currency: 'BDT',
+        timezone: 'Asia/Dhaka',
+        generatedAt,
+      },
+      transactions: [
+        ...FIXTURE_TX,
+        tx({
+          id: 'rent-hit',
+          amount: 28_000,
+          kind: 'recurring_instance',
+          sourceRuleId: 'rent-rule',
+          categoryId: 'rent',
+          occurredAt: '2026-05-05T10:00:00.000Z',
+        }),
+      ],
+      accounts: ACCOUNTS,
+      categories: CATEGORIES,
+      recurringRules: [recurringRule({ id: 'rent-rule', label: 'Rent' })],
+    });
+
+    expect(artifact.content).toContain('| Rent | monthly | 5 |');
+    expect(artifact.content).toContain('| Recurring % of spend |');
+    expect(artifact.content).toContain('active rule(s)');
   });
 });

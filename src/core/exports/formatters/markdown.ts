@@ -27,7 +27,7 @@ export type MarkdownOptions = {
  *   4. Category Breakdown
  *   5. Top 10 Transactions
  *   6. Cashflow Timeline (with sparkline)
- *   7. Recurring Detected (Phase 2 — placeholder)
+ *   7. Recurring Detected
  *   8. Anomalies (Phase 2 — placeholder)
  *   9. Behavioral Signals (Phase 3 — placeholder)
  *   10. Raw Transactions (collapsed on overflow first)
@@ -51,7 +51,7 @@ export function formatMarkdown(bundle: AnalysisBundle, options: MarkdownOptions)
     { num: 4, build: () => section4Categories(bundle) },
     { num: 5, build: () => section5TopTransactions(bundle) },
     { num: 6, build: () => section6Cashflow(bundle) },
-    { num: 7, build: () => section7Recurring() },
+    { num: 7, build: () => section7Recurring(bundle) },
     { num: 8, build: () => section8Anomalies() },
     { num: 9, build: () => section9Behavioral() },
     { num: 10, build: () => section10RawTransactions(bundle) },
@@ -116,6 +116,7 @@ function section2Headline(bundle: AnalysisBundle): string {
     ['Savings rate', pct(m.savingsRate), p ? pct(p.savingsRate) : '—', deltaPp(m.savingsRate, p?.savingsRate ?? null)],
     ['Discretionary %', pct(m.discretionaryRatio), p ? pct(p.discretionaryRatio) : '—', deltaPp(m.discretionaryRatio, p?.discretionaryRatio ?? null)],
     ['Mandatory %', pct(m.mandatoryRatio), p ? pct(p.mandatoryRatio) : '—', deltaPp(m.mandatoryRatio, p?.mandatoryRatio ?? null)],
+    ['Recurring % of spend', pct(m.recurringRatio), p ? pct(p.recurringRatio) : '—', deltaPp(m.recurringRatio, p?.recurringRatio ?? null)],
   ];
 
   return [
@@ -235,8 +236,39 @@ function section6Collapsed(bundle: AnalysisBundle): string {
   ].join('\n');
 }
 
-function section7Recurring(): string {
-  return '## 7. Recurring Detected\n\n_No findings in this period._ _(MVP — recurring detection ships Phase 2.)_';
+function section7Recurring(bundle: AnalysisBundle): string {
+  if (bundle.recurring.length === 0) {
+    return '## 7. Recurring Detected\n\n_No active recurring rules in this period._';
+  }
+
+  const rows = bundle.recurring.map((rule) =>
+    [
+      rule.label.replace(/\|/g, '\\|'),
+      rule.cadence,
+      recurringDay(rule.dayOfMonth, rule.dayOfWeek, rule.cadence),
+      formatMoneyExport(rule.amount, rule.currency),
+      formatMoneyExport(rule.monthlyEquivalent, rule.currency),
+      String(rule.hits),
+      formatMoneyExport(rule.periodTotal, rule.currency),
+      formatDelta(rule.variance, rule.currency),
+    ].join(' | '),
+  );
+  const activeCount = bundle.recurring.filter((rule) => rule.pausedAt === null).length;
+  const monthlyExpected = bundle.recurring
+    .filter((rule) => rule.pausedAt === null)
+    .reduce((sum, rule) => sum + rule.monthlyEquivalent, 0);
+  const actual = bundle.recurring.reduce((sum, rule) => sum + rule.periodTotal, 0);
+  const variance = bundle.recurring.reduce((sum, rule) => sum + rule.variance, 0);
+
+  return [
+    '## 7. Recurring Detected',
+    '',
+    '| Label | Cadence | Day | Amount | Monthly equiv | Hits | Period total | Variance |',
+    '|---|---|---:|---:|---:|---:|---:|---:|',
+    ...rows.map((row) => `| ${row} |`),
+    '',
+    `> ${activeCount} active rule(s) · ${formatMoneyExport(monthlyExpected, bundle.meta.currency)} / month expected · ${formatMoneyExport(actual, bundle.meta.currency)} actual this period (${formatDelta(variance, bundle.meta.currency)}).`,
+  ].join('\n');
 }
 function section8Anomalies(): string {
   return '## 8. Anomalies\n\n_No findings in this period._ _(MVP — anomaly detection ships Phase 2.)_';
@@ -319,6 +351,16 @@ function intStr(n: number): string {
 
 function pad(s: string, n: number): string {
   return s.length >= n ? s : s + ' '.repeat(n - s.length);
+}
+
+function recurringDay(dayOfMonth: number | null, dayOfWeek: number | null, cadence: string): string {
+  if (cadence === 'weekly' && dayOfWeek !== null) {
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayOfWeek] ?? '—';
+  }
+  if ((cadence === 'monthly' || cadence === 'yearly') && dayOfMonth !== null) {
+    return String(dayOfMonth);
+  }
+  return '—';
 }
 
 function deltaPct(curr: number, prior?: number | null): string {

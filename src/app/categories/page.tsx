@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CategoryTree } from '@/features/categories/components/server/CategoryTree';
 import { AddCategoryForm } from '@/features/categories/components/client/AddCategoryForm';
 import { listCategories } from '@/features/categories/queries';
 import { APP_NAME } from '@/core/config/constants';
+import { NavBar } from '@/app/_components/NavBar';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,25 +14,7 @@ export default async function CategoriesPage() {
 
   return (
     <main className="container mx-auto max-w-2xl px-6 py-10">
-      <nav className="mb-6 flex items-center gap-4 text-sm">
-        <Link href="/" className="text-muted-foreground hover:text-foreground">
-          ← Home
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
-          Dashboard
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/accounts" className="text-muted-foreground hover:text-foreground">
-          Accounts
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <span className="font-medium">Categories</span>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/exports" className="text-muted-foreground hover:text-foreground">
-          Exports
-        </Link>
-      </nav>
+      <NavBar />
 
       <header className="mb-8 space-y-1">
         <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME}</p>

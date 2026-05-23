@@ -82,14 +82,15 @@ day:  21 22 23 24 25 26 27 28 29 30  1  2  3  ...
 flow:  ▁  ▂  ▁  ▁  █  ▂  ▁  ▁  ▁  ▆  ▁  ▁  ▂  ...
 ```
 
-## 7. Recurring Detected (Phase 2)
+## 7. Recurring Detected
 
-Once recurring detection ships:
+| Label | Cadence | Day | Amount | Monthly equiv | Hits | Period total | Variance |
+|---|---|---|---|---|---|---|---|
+| Rent     | monthly | 5   | ৳28,000 | ৳28,000 | 1 | ৳28,000 | ৳0       |
+| Netflix  | monthly | 18  | ৳560    | ৳560    | 1 | ৳560    | ৳0       |
+| Cleaner  | weekly  | Sat | ৳800    | ৳3,467  | 3 | ৳2,400  | -৳1,067  |
 
-| Label | Cadence | Amount | Monthly equivalent |
-|---|---|---|---|
-| Netflix | monthly | ৳560 | ৳560 |
-| Rent | monthly | ৳28,000 | ৳28,000 |
+> 3 active rules · ৳32,027 / month expected · ৳30,960 actual this period (-৳1,067).
 
 ## 8. Anomalies (Phase 2)
 
@@ -154,7 +155,15 @@ Three to five ready-to-paste questions tailored to this export's findings.
     discretionaryRatio: number,
     mandatoryRatio: number,
     recurringRatio: number,
-    priorPeriod: { /* same shape */ } | null
+    priorPeriod: {
+      dailyBurn: number,
+      monthlyBurn: number,
+      runwayMonths: number | null,
+      savingsRate: number,
+      discretionaryRatio: number,
+      mandatoryRatio: number,
+      recurringRatio: number,
+    } | null
   },
   accounts: [
     { id, name, type, balance, deltaThisPeriod }
@@ -173,6 +182,70 @@ Three to five ready-to-paste questions tailored to this export's findings.
 ```
 
 Field order in serialization is **deterministic** — keys appear in the order declared above. This matters because byte-equal output across runs is part of the determinism rule.
+
+### RecurringMatch shape
+
+```ts
+type RecurringMatch = {
+  ruleId: string;
+  label: string;
+  cadence: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  dayOfMonth: number | null;       // null for weekly/daily
+  dayOfWeek:  number | null;       // 0 = Sunday; null for monthly/yearly/daily
+  amount: number;                  // minor units, rule's declared amount
+  currency: string;
+  monthlyEquivalent: number;       // normalized to a month: daily×30.4375, weekly×4.3333, monthly×1, yearly/12
+  expectedInRange: number;         // amount × expected occurrences inside the effective window
+  hits: number;                    // count of txs with sourceRuleId === rule.id within range
+  periodTotal: number;             // sum of those txs' amounts
+  variance: number;                // periodTotal − expectedInRange (signed)
+  pausedAt: string | null;
+};
+```
+
+Field order is preserved when serializing for determinism.
+
+---
+
+## Non-AI export formats
+
+These formats are generated from the same `AnalysisBundle` as Markdown and JSON, but are not prompt payloads and therefore use `tokenEstimate: 0`.
+
+### CSV spreadsheet
+
+Format id: `csv`
+
+MIME type: `text/csv`
+
+Encoding: UTF-8 with BOM for spreadsheet compatibility.
+
+Columns, in order:
+
+```csv
+Date,Kind,Amount,Currency,Category,Account,To Account,Note
+```
+
+Rows are transactions in the requested range, sorted by `occurredAt` descending and then `id` ascending. Amounts are major units with two decimals. Transfer rows leave `Category` blank and populate `To Account`.
+
+### PDF report
+
+Format id: `pdf-report`
+
+MIME type: `application/pdf`
+
+Transport: base64-encoded PDF bytes in `ExportArtifact.content`.
+
+The full report mirrors the Markdown export's narrative order: cover metadata, TL;DR, headline metrics, accounts, category breakdown, top transactions, cashflow, Phase 2/3 placeholders, and raw transactions.
+
+### PDF summary
+
+Format id: `pdf-summary`
+
+MIME type: `application/pdf`
+
+Transport: base64-encoded PDF bytes in `ExportArtifact.content`.
+
+The summary is a compact shareable card: header, TL;DR, four key metrics, top five categories, top five transactions, and source metadata.
 
 ---
 

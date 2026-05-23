@@ -1,11 +1,30 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { ThemeScript } from './_components/ThemeScript';
+import { DevServiceWorkerCleanup } from './_components/DevServiceWorkerCleanup';
+import { ThemeSync } from './_components/ThemeSync';
+import { SyncProvider } from './_components/SyncProvider';
+import { FlushProvider } from './_components/FlushProvider';
+import { OutboxBadge } from '@/features/expenses/components/client/OutboxBadge';
+import { dumpTransactions } from '@/features/expenses/sync-actions';
+import { dumpAccounts } from '@/features/accounts/sync-actions';
+import { dumpCategories } from '@/features/categories/sync-actions';
+import { dumpRecurringRules } from '@/features/recurring/sync-actions';
+import { applyOutboxCreate, updateTransaction, deleteTransaction } from '@/features/expenses/actions';
 
 export const metadata: Metadata = {
   title: 'Burnrate',
   description: 'Personal money management with AI-ready financial exports.',
   manifest: '/manifest.webmanifest',
   applicationName: 'Burnrate',
+  icons: {
+    icon: [
+      { url: '/favicon.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    shortcut: ['/favicon.png'],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -24,7 +43,24 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <DevServiceWorkerCleanup />
+        <ThemeScript />
+      </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+        <ThemeSync />
+        <SyncProvider
+          dumpTransactions={dumpTransactions}
+          dumpAccounts={dumpAccounts}
+          dumpCategories={dumpCategories}
+          dumpRecurringRules={dumpRecurringRules}
+        />
+        <FlushProvider
+          applyOutboxCreate={applyOutboxCreate}
+          updateTransaction={updateTransaction}
+          deleteTransaction={deleteTransaction}
+        />
+        <OutboxBadge />
         {children}
       </body>
     </html>

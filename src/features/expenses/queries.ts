@@ -1,13 +1,9 @@
 import 'server-only';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, like, lte, sql } from 'drizzle-orm';
 import { db } from '@/core/db/client';
 import { transactions, accounts, categories } from '@/core/db/schema';
 import { TransactionSchema, type Transaction } from '@/core/domain/transaction';
-
-/**
- * Server-side reads. All rows revalidated to the canonical Zod shape before crossing
- * the server/client boundary (per ADR-0002).
- */
+import type { HistoryFilters } from './dto';
 
 export async function recentTransactions(limit = 20): Promise<Transaction[]> {
   const rows = await db
@@ -24,18 +20,47 @@ export async function transactionById(id: string): Promise<Transaction | null> {
   return TransactionSchema.parse(rows[0]);
 }
 
-// Lightweight lookups for the quick-add form labels.
+export async function transactionsFiltered(
+  filters: HistoryFilters,
+): Promise<{ rows: Transaction[]; total: number }> {
+  const conds = [];
+  if (filters.from) conds.push(gte(transactions.occurredAt, filters.from + 'T00:00:00.000Z'));
+  if (filters.to) conds.push(lte(transactions.occurredAt, filters.to + 'T23:59:59.999Z'));
+  if (filters.accountId) conds.push(eq(transactions.accountId, filters.accountId));
+  if (filters.categoryId) conds.push(eq(transactions.categoryId, filters.categoryId));
+  if (filters.kind) conds.push(eq(transactions.kind, filters.kind as Transaction['kind']));
+  if (filters.q) conds.push(like(transactions.note, `%${filters.q}%`));
+
+  const where = conds.length > 0 ? and(...conds) : undefined;
+  const limit = filters.limit ?? 25;
+  const offset = ((filters.page ?? 1) - 1) * limit;
+
+  const [rows, countResult] = await Promise.all([
+    db
+      .select()
+      .from(transactions)
+      .where(where)
+      .orderBy(desc(transactions.occurredAt), desc(transactions.id))
+      .limit(limit)
+      .offset(offset),
+    db.select({ count: sql<number>`count(*)` }).from(transactions).where(where),
+  ]);
+
+  return {
+    rows: rows.map((r) => TransactionSchema.parse(r)),
+    total: Number(countResult[0]?.count ?? 0),
+  };
+}
+
 export type AccountLite = { id: string; name: string; type: string; currency: string };
 export type CategoryLite = { id: string; name: string };
 
 export async function listAccountsLite(): Promise<AccountLite[]> {
-  const rows = await db
+  return db
     .select({ id: accounts.id, name: accounts.name, type: accounts.type, currency: accounts.currency })
     .from(accounts);
-  return rows;
 }
 
 export async function listCategoriesLite(): Promise<CategoryLite[]> {
-  const rows = await db.select({ id: categories.id, name: categories.name }).from(categories);
-  return rows;
+  return db.select({ id: categories.id, name: categories.name }).from(categories);
 }

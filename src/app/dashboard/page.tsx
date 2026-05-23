@@ -1,12 +1,14 @@
-import Link from 'next/link';
 import { ensureDefaults } from '@/core/db/seed';
+import { NavBar } from '@/app/_components/NavBar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PeriodSelector } from '@/features/dashboard/components/client/PeriodSelector';
 import { MetricsCards } from '@/features/dashboard/components/server/MetricsCards';
 import { CategoryBreakdownList } from '@/features/dashboard/components/server/CategoryBreakdownList';
 import { TopTransactionsList } from '@/features/dashboard/components/server/TopTransactionsList';
-import { CashflowChart } from '@/features/dashboard/components/client/CashflowChart';
-import { CategoryDonut } from '@/features/dashboard/components/client/CategoryDonut';
+import {
+  CashflowChartIsland,
+  CategoryDonutIsland,
+} from '@/features/dashboard/components/client/DashboardCharts';
 import { loadDashboard } from '@/features/dashboard/queries';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategories } from '@/features/categories/queries';
@@ -57,25 +59,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
   return (
     <main className="container mx-auto max-w-3xl px-6 py-10">
-      <nav className="mb-6 flex items-center gap-4 text-sm">
-        <Link href="/" className="text-muted-foreground hover:text-foreground">
-          Home
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <span className="font-medium">Dashboard</span>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/accounts" className="text-muted-foreground hover:text-foreground">
-          Accounts
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/categories" className="text-muted-foreground hover:text-foreground">
-          Categories
-        </Link>
-        <span className="text-muted-foreground">/</span>
-        <Link href="/exports" className="text-muted-foreground hover:text-foreground">
-          Exports
-        </Link>
-      </nav>
+      <NavBar />
 
       <header className="mb-6 space-y-1">
         <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME}</p>
@@ -97,7 +81,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
             <CardTitle>Cashflow ({data.cashflow.unit})</CardTitle>
           </CardHeader>
           <CardContent>
-            <CashflowChart points={data.cashflow.points} currency={currency} />
+            <CashflowChartIsland points={data.cashflow.points} currency={currency} />
           </CardContent>
         </Card>
         <Card>
@@ -105,7 +89,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
             <CardTitle>Categories</CardTitle>
           </CardHeader>
           <CardContent>
-            <CategoryDonut items={data.categoryBreakdown} currency={currency} />
+            <CategoryDonutIsland items={data.categoryBreakdown} currency={currency} />
           </CardContent>
         </Card>
       </section>

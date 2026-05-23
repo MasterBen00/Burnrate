@@ -1,6 +1,6 @@
 # 001 — Expenses (Transactions)
 
-**Status:** Proposed
+**Status:** Implemented (MVP + transfer quick-add + settings default account)
 **Phase:** MVP
 **Spec version:** 1.0
 
@@ -14,7 +14,7 @@ Capture every money movement — expenses, income, transfers — with the lowest
 
 - Sub-3-second add path on mobile.
 - Numeric keyboard auto-opens on the amount field.
-- Last-used account and "today" pre-selected.
+- Settings default account, then last-used account, and "today" pre-selected.
 - Quick-add reachable from any screen via FAB or `/add` deep link.
 - Edit/delete from list with single tap → edit dialog.
 
@@ -44,10 +44,12 @@ All inputs Zod-validated via `features/expenses/dto.ts`.
 
 1. User taps the FAB on any screen → `/add` opens as a bottom sheet (mobile) or centered dialog (desktop).
 2. Amount field auto-focuses with numeric keyboard.
-3. Type defaults to Expense. Account defaults to last-used. Category defaults to empty, typeahead lookup.
-4. Date defaults to today. Note collapsed.
-5. Submit → optimistic insert in UI → server action call → reconcile.
-6. Success toast: "Saved" with Undo for 5 seconds.
+3. Type defaults to Expense. Account defaults to the Settings default account when configured, otherwise last-used.
+4. If type is Expense/Income: category is required.
+5. If type is Transfer: source account (`accountId`) and destination account (`toAccountId`) are required, must differ, and `categoryId` is omitted.
+6. Date defaults to today. Note collapsed.
+7. Submit → optimistic insert in UI → server action call → reconcile.
+8. Success toast: "Saved" with Undo for 5 seconds.
 
 ## Edge Cases
 
@@ -90,7 +92,7 @@ All inputs Zod-validated via `features/expenses/dto.ts`.
 
 ## Acceptance Criteria
 
-1. User can create, edit, delete an expense from the UI.
+1. User can create and delete expense/income/transfer transactions from the UI.
 2. Quick-add can be completed in <3 seconds for a returning user (measured).
 3. Validation rejects amount ≤ 0 and same-account transfers.
 4. Transaction list renders 500 rows within budget on mid-range mobile.
@@ -109,3 +111,4 @@ All inputs Zod-validated via `features/expenses/dto.ts`.
 ## Open Questions
 
 _(none)_
+

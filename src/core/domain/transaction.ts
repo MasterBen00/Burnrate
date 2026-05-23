@@ -37,3 +37,4 @@ export type Transaction = z.infer<typeof TransactionSchema>;
 // so the Dexie client can import a single module for both.
 export { AccountSchema, type Account } from './account';
 export { CategorySchema, type Category } from './category';
+export { RecurringRuleSchema, CadenceSchema, type RecurringRule, type Cadence } from './recurringRule';

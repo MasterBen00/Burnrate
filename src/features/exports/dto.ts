@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { DateRangeSchema } from '@/core/lib/dates';
 import { PeriodPresetSchema } from '@/features/dashboard/dto';
 
-export const ExportFormatSchema = z.enum(['markdown', 'json']);
+export const ExportFormatSchema = z.enum(['markdown', 'json', 'csv', 'pdf-report', 'pdf-summary']);
 export type ExportFormat = z.infer<typeof ExportFormatSchema>;
 
 export const ModelTargetSchema = z.enum(['claude-sonnet', 'claude-opus-1m', 'gpt-4o', 'gemini-1.5', 'generic']);
@@ -18,6 +18,14 @@ export const ExportRequestSchema = z.object({
   intent: PromptIntentSchema,
 });
 export type ExportRequest = z.infer<typeof ExportRequestSchema>;
+
+export const FORMAT_LABELS: Record<ExportFormat, string> = {
+  markdown:      'Markdown',
+  json:          'JSON',
+  csv:           'CSV Spreadsheet',
+  'pdf-report':  'PDF Full Report',
+  'pdf-summary': 'PDF Summary Card',
+};
 
 export const MODEL_LABELS: Record<ModelTarget, string> = {
   'claude-sonnet': 'Claude Sonnet',

@@ -1,0 +1,65 @@
+import { notFound } from 'next/navigation';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { transactionById } from '@/features/expenses/queries';
+import { listAccountsForSelector } from '@/features/accounts/queries';
+import { listCategoriesForSelector } from '@/features/categories/queries';
+import { listRecurringRules } from '@/features/recurring/queries';
+import { EditTransactionClient } from '@/features/expenses/components/client/EditTransactionClient';
+import { toMajorUnits } from '@/core/lib/money';
+import { NavBar } from '@/app/_components/NavBar';
+
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function EditTransactionPage({ params }: Props) {
+  const { id } = await params;
+  const [tx, accounts, flatCats, recurringRules] = await Promise.all([
+    transactionById(id),
+    listAccountsForSelector(),
+    listCategoriesForSelector(),
+    listRecurringRules(true),
+  ]);
+
+  if (!tx) notFound();
+
+  const editableKinds = ['expense', 'income', 'transfer', 'recurring_instance'] as const;
+  if (!editableKinds.includes(tx.kind as (typeof editableKinds)[number])) notFound();
+  const txKind = tx.kind === 'recurring_instance' ? 'expense' : (tx.kind as 'expense' | 'income' | 'transfer');
+
+  const categories = flatCats.map((c) => ({ id: c.id, name: c.name, depth: c.depth }));
+  const amountDisplay = String(toMajorUnits(tx.amount, tx.currency));
+  const date = tx.occurredAt.slice(0, 10);
+
+  return (
+    <main className="container mx-auto max-w-2xl px-6 py-10">
+      <NavBar />
+      <header className="mb-8 space-y-1">
+        <h1 className="font-display text-foreground">Edit transaction</h1>
+      </header>
+      <Card>
+        <CardHeader>
+          <CardTitle>Update transaction</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <EditTransactionClient
+            transactionId={tx.id}
+            accounts={accounts}
+            categories={categories}
+            initialValues={{
+              kind: txKind,
+              amountDisplay,
+              accountId: tx.accountId,
+              toAccountId: tx.toAccountId ?? '',
+              categoryId: tx.categoryId ?? '',
+              note: tx.note ?? '',
+              date,
+              sourceRuleId: tx.sourceRuleId ?? '',
+            }}
+            recurringRules={recurringRules}
+          />
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

@@ -1,6 +1,6 @@
 # 002 — Accounts / Wallets
 
-**Status:** Proposed
+**Status:** Implemented
 **Phase:** MVP
 **Spec version:** 1.0
 
@@ -51,6 +51,16 @@ balance(account) = openingBalance
 1. `/accounts` → "Add account" button → opens dialog.
 2. Fields: name, type (Cash, Bank, Card, Savings, Emergency, bKash, Nagad, Digital Wallet), opening balance (defaults to 0), currency (defaults to user's primary).
 3. Submit → server action → list updates.
+
+## UX Flow - Edit account
+
+1. `/accounts` shows each account as an `AccountCard`.
+2. "Edit" expands an inline form on that card.
+3. Fields: name and type.
+4. Submit calls the existing `updateAccount` server action and revalidates `/accounts` and `/`.
+5. Archive/restore stays on the same card and continues to preserve historical transactions.
+
+Opening balance and include-in-burn/runway flags remain supported by the update DTO/action, but are not exposed in the UI yet. Add them only after real usage shows a need.
 
 ## Edge Cases
 

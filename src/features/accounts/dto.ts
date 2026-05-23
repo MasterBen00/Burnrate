@@ -15,11 +15,17 @@ export const CreateAccountInputSchema = z.object({
 });
 export type CreateAccountInput = z.infer<typeof CreateAccountInputSchema>;
 
+export const AccountBasicsInputSchema = z.object({
+  name: AccountSchema.shape.name,
+  type: AccountTypeSchema,
+});
+export type AccountBasicsInput = z.infer<typeof AccountBasicsInputSchema>;
+
 export const UpdateAccountInputSchema = z
   .object({
-    id: z.string().min(1),
-    name: z.string().min(1).max(80).optional(),
-    type: AccountTypeSchema.optional(),
+    id: AccountSchema.shape.id,
+    name: AccountBasicsInputSchema.shape.name.optional(),
+    type: AccountBasicsInputSchema.shape.type.optional(),
     openingBalance: z.number().int().optional(),
     includeInBurn: z.boolean().optional(),
     includeInRunway: z.boolean().optional(),

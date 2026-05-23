@@ -1,13 +1,15 @@
 import type { Transaction } from '@/core/domain/transaction';
 import type { Account } from '@/core/domain/account';
 import type { Category } from '@/core/domain/category';
+import type { RecurringRule } from '@/core/domain/recurringRule';
 import type { DateRange } from '@/core/lib/dates';
 import { buildAnalysisBundle } from '@/core/exports/analyzers/analysisBundle';
 import { formatMarkdown, type ModelTarget } from '@/core/exports/formatters/markdown';
 import { formatJson } from '@/core/exports/formatters/json';
+import { formatCsv } from '@/core/exports/formatters/csv';
 import type { PromptIntent } from '@/core/ai/prompts';
 
-export type ExportFormat = 'markdown' | 'json';
+export type ExportFormat = 'markdown' | 'json' | 'csv' | 'pdf-report' | 'pdf-summary';
 
 export type ExportRequest = {
   range: DateRange;
@@ -16,18 +18,19 @@ export type ExportRequest = {
   intent: PromptIntent;
   currency: string;
   timezone: string;
-  generatedAt: string; // injected by the caller for determinism
+  generatedAt: string;
 };
 
 export type ExportArtifact = {
   content: string;
+  mimeType: 'text/markdown' | 'application/json' | 'text/csv' | 'application/pdf';
   format: ExportFormat;
   range: DateRange;
-  tokenEstimate: number;
+  tokenEstimate: number;  // 0 for csv/pdf (not AI-bound)
   sourceHash: string;
   schemaVersion: '1.0.0';
   generatedAt: string;
-  collapsedSections: number[]; // markdown only; empty for JSON
+  collapsedSections: number[];
 };
 
 export type ExporterInput = {
@@ -35,6 +38,7 @@ export type ExporterInput = {
   transactions: readonly Transaction[];
   accounts: readonly Account[];
   categories: readonly Category[];
+  recurringRules?: readonly RecurringRule[];
 };
 
 /**
@@ -43,11 +47,12 @@ export type ExporterInput = {
  * Per BOUNDARY_RULES.md, this module cannot touch the DB. The caller (a server
  * action in features/exports/) does I/O, then hands typed data to this function.
  */
-export function runRangeExporter(input: ExporterInput): ExportArtifact {
+export async function runRangeExporter(input: ExporterInput): Promise<ExportArtifact> {
   const bundle = buildAnalysisBundle({
     transactions: input.transactions,
     accounts: input.accounts,
     categories: input.categories,
+    recurringRules: input.recurringRules ?? [],
     range: input.request.range,
     generatedAt: input.request.generatedAt,
     currency: input.request.currency,
@@ -58,6 +63,7 @@ export function runRangeExporter(input: ExporterInput): ExportArtifact {
     const md = formatMarkdown(bundle, { intent: input.request.intent, modelTarget: input.request.modelTarget });
     return {
       content: md.content,
+      mimeType: 'text/markdown',
       format: 'markdown',
       range: bundle.range,
       tokenEstimate: md.tokenEstimate,
@@ -68,13 +74,45 @@ export function runRangeExporter(input: ExporterInput): ExportArtifact {
     };
   }
 
-  // json
-  const j = formatJson(bundle, { intent: input.request.intent });
+  if (input.request.format === 'json') {
+    const j = formatJson(bundle, { intent: input.request.intent });
+    return {
+      content: j.content,
+      mimeType: 'application/json',
+      format: 'json',
+      range: bundle.range,
+      tokenEstimate: j.tokenEstimate,
+      sourceHash: bundle.meta.sourceHash,
+      schemaVersion: bundle.meta.schemaVersion,
+      generatedAt: bundle.meta.generatedAt,
+      collapsedSections: [],
+    };
+  }
+
+  if (input.request.format === 'csv') {
+    const csv = formatCsv(bundle);
+    return {
+      content: csv.content,
+      mimeType: 'text/csv',
+      format: 'csv',
+      range: bundle.range,
+      tokenEstimate: csv.tokenEstimate,
+      sourceHash: bundle.meta.sourceHash,
+      schemaVersion: bundle.meta.schemaVersion,
+      generatedAt: bundle.meta.generatedAt,
+      collapsedSections: [],
+    };
+  }
+
+  const variant = input.request.format === 'pdf-report' ? 'report' : 'summary';
+  const { formatPdf } = await import('@/core/exports/formatters/pdf');
+  const p = await formatPdf(bundle, variant);
   return {
-    content: j.content,
-    format: 'json',
+    content: p.content,
+    mimeType: 'application/pdf',
+    format: input.request.format,
     range: bundle.range,
-    tokenEstimate: j.tokenEstimate,
+    tokenEstimate: p.tokenEstimate,
     sourceHash: bundle.meta.sourceHash,
     schemaVersion: bundle.meta.schemaVersion,
     generatedAt: bundle.meta.generatedAt,

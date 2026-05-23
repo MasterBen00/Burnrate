@@ -3,14 +3,23 @@
 _Append-only. One line per session. Newest at the top._
 
 ```
-YYYY-MM-DD · <task> · <one-sentence outcome>
+YYYY-MM-DD - <task> - <one-sentence outcome>
 ```
 
 ---
 
-- 2026-05-22 · F005 exports · Pure export pipeline (11-section markdown, canonical JSON), 3 prompt templates, /exports route with form + preview + copy + download, 7 new tests (33 total). MVP feature-complete.
-- 2026-05-22 · F004 dashboard · Pure analytics layer (8 metrics + dashboardPipeline) with 26 Vitest tests, /dashboard route with period selector, KPI cards, Recharts cashflow + category donut.
-- 2026-05-22 · F003 categories · Categories slice with depth+cycle validation, /categories tree view, full default category tree seeded, Quick-add gained category selector with last-used persistence, error taxonomy materialized.
-- 2026-05-22 · F002 accounts · Accounts slice (dto/service/queries/actions), /accounts route with derived balances, default seed expanded, Quick-add gained an account selector with last-used persistence.
-- 2026-05-22 · F001 expenses · Data layer + minimal UI shipped; quick-add form and recent list working end-to-end against local libSQL.
-- 2026-05-22 · scaffold · Documentation system, architecture spec, and runnable Next.js skeleton established.
+- 2026-05-23 - Next.js learning guide - Expanded the from-scratch guide into a comprehensive 60-section Next.js learning path with a React bridge, feature walkthrough, and professional decision trees.
+- 2026-05-23 - F006 recurring rules - Completed rule management, transaction linking, recurring export section 7, JSON recurring output, and recurringRatio with full verification passing.
+- 2026-05-23 - Dev service-worker cleanup - Added a development-only head script to unregister stale localhost PWA workers and clear Workbox caches before hydration.
+- 2026-05-23 - Refresh runtime fix - App providers now receive server actions from the server layout instead of importing them directly inside client components.
+- 2026-05-23 - Pre-deploy polish - Settings default account now drives Quick Add, categories have a curated Lucide icon picker, and dashboard charts are dynamically split.
+- 2026-05-23 - F005 csv/pdf exports - CSV, PDF full report, and PDF summary formats shipped through the pure export pipeline and `/exports` UI.
+- 2026-05-22 - F001 transfer-ui - Quick-add now supports transfer transactions with source/destination account validation and transfer-aware payload shaping.
+- 2026-05-22 - F003-edit-ui categories - `/categories` gained inline rename, nature, color, reparent, archive, and restore controls.
+- 2026-05-22 - F002-edit-ui accounts - `/accounts` gained inline rename/type editing backed by the existing `updateAccount` action.
+- 2026-05-22 - F005 exports - Pure export pipeline (11-section markdown, canonical JSON), 3 prompt templates, /exports route with form + preview + copy + download, 7 new tests (33 total). MVP feature-complete.
+- 2026-05-22 - F004 dashboard - Pure analytics layer (8 metrics + dashboardPipeline) with 26 Vitest tests, /dashboard route with period selector, KPI cards, Recharts cashflow + category donut.
+- 2026-05-22 - F003 categories - Categories slice with depth+cycle validation, /categories tree view, full default category tree seeded, Quick-add gained category selector with last-used persistence, error taxonomy materialized.
+- 2026-05-22 - F002 accounts - Accounts slice (dto/service/queries/actions), /accounts route with derived balances, default seed expanded, Quick-add gained an account selector with last-used persistence.
+- 2026-05-22 - F001 expenses - Data layer + minimal UI shipped; quick-add form and recent list working end-to-end against local libSQL.
+- 2026-05-22 - scaffold - Documentation system, architecture spec, and runnable Next.js skeleton established.

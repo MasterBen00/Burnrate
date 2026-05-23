@@ -22,7 +22,7 @@ export function buildTransactionRow(input: CreateTransactionInput): Transaction 
     receiptRef: null,
     occurredAt: input.occurredAt,
     timezone: input.timezone,
-    sourceRuleId: null,
+    sourceRuleId: input.sourceRuleId ?? null,
     createdAt: now,
     updatedAt: now,
     syncStatus: 'synced',

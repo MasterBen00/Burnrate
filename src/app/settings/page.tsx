@@ -1,0 +1,19 @@
+import { NavBar } from '@/app/_components/NavBar';
+import { SettingsForm } from './_components/SettingsForm';
+import { listAccountsForSelector } from '@/features/accounts/queries';
+
+export const dynamic = 'force-dynamic';
+
+export default async function SettingsPage() {
+  const accounts = await listAccountsForSelector();
+  return (
+    <main className="container mx-auto max-w-2xl px-6 py-10">
+      <NavBar />
+      <header className="mb-8 space-y-1">
+        <h1 className="font-display text-foreground">Settings</h1>
+        <p className="text-sm text-muted-foreground">Preferences are saved locally in your browser.</p>
+      </header>
+      <SettingsForm accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} />
+    </main>
+  );
+}
