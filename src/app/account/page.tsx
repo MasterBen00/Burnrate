@@ -7,6 +7,7 @@ import { getAuth } from '@/core/auth/server';
 import { db } from '@/core/db/client';
 import { sessions, users } from '@/core/db/schema';
 import { AccountActions } from '@/features/account/components/AccountActions';
+import { DangerZone } from '@/features/account/components/DangerZone';
 
 export const dynamic = 'force-dynamic';
 
@@ -91,6 +92,8 @@ export default async function AccountPage() {
             <AccountActions />
           </CardContent>
         </Card>
+
+        <DangerZone />
       </div>
     </main>
   );

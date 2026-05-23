@@ -1,10 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { ArrowUpRight, BookOpen } from 'lucide-react';
 import { useSettingsStore } from '@/core/config/settings-store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { OnboardingDialog } from '@/components/ui/onboarding-dialog';
 
 type Account = { id: string; name: string };
 type Props = { accounts: Account[] };
@@ -12,6 +16,7 @@ type Props = { accounts: Account[] };
 export function SettingsForm({ accounts }: Props) {
   const { currency, timezone, defaultAccountId, theme, setSettings } = useSettingsStore();
   const [timezones, setTimezones] = useState<string[]>([]);
+  const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
     if (typeof Intl !== 'undefined' && Intl.supportedValuesOf) {
@@ -90,6 +95,31 @@ export function SettingsForm({ accounts }: Props) {
           </div>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Data</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-fg-muted">
+            Replay the welcome tour or permanently delete a range of your transactions.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => setTourOpen(true)}>
+              <BookOpen className="h-4 w-4" />
+              Show tour again
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/account#danger-zone">
+                Wipe transactions
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <OnboardingDialog open={tourOpen} onOpenChange={setTourOpen} />
     </div>
   );
 }

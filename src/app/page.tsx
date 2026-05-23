@@ -7,6 +7,7 @@ import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { listRecurringRulesForSelector } from '@/features/recurring/queries';
 import { NavBar } from '@/app/_components/NavBar';
+import { OnboardingProvider } from '@/app/_components/OnboardingProvider';
 import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,7 @@ export default async function HomePage() {
   return (
     <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
+      <OnboardingProvider />
 
       <header className="mb-6 space-y-1 md:mb-8">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
