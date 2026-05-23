@@ -32,7 +32,7 @@
     --chart-4: 291 54% 57%;
     --chart-5: 12 69% 55%;
 
-    --shadow-card: 0 1px 0 rgba(28, 29, 26, 0.04);
+    --shadow-card: 0 1px 0 rgba(28, 29, 26, 0.04), 0 14px 36px -32px rgba(28, 29, 26, 0.34);
     --shadow-popover: 0 18px 48px -24px rgba(28, 29, 26, 0.28);
     --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.52);
 
@@ -81,9 +81,12 @@
   body {
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     background:
+      radial-gradient(circle at 18% 0%, rgba(16, 185, 129, 0.08), transparent 28rem),
+      radial-gradient(circle at 88% 14%, rgba(212, 204, 187, 0.34), transparent 24rem),
       linear-gradient(rgba(28, 29, 26, 0.025) 1px, transparent 1px),
       hsl(var(--bg-base));
-    background-size: 100% 32px;
+    background-attachment: fixed, fixed, fixed, fixed;
+    background-size: auto, auto, 100% 32px, auto;
     color: hsl(var(--fg));
   }
 

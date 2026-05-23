@@ -61,7 +61,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
 
-      <header className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <header className="mb-8 flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{APP_NAME}</p>
           <h1 className="text-3xl font-semibold text-foreground">Dashboard</h1>

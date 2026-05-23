@@ -61,7 +61,7 @@ export function TransactionTable({ rows, emptyMessage, showFilters: _showFilters
                 : row.categoryName ?? '-';
 
             return (
-              <tr key={row.id} className="border-b border-border last:border-b-0">
+              <tr key={row.id} className="border-b border-border transition-colors last:border-b-0 hover:bg-bg-elev-1/70">
                 <td className="px-4 py-3 align-top text-muted-foreground">
                   {new Date(row.occurredAt).toLocaleDateString('en-GB')}
                 </td>

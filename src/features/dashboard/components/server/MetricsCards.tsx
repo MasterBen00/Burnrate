@@ -17,10 +17,19 @@ function months(v: number | null): string {
   return `${v.toFixed(1)} mo`;
 }
 
-function runwayDays(v: number | null): { value: string; percent: number } {
-  if (v === null || !Number.isFinite(v)) return { value: 'inf', percent: 100 };
+function runwayDays(v: number | null): {
+  value: string;
+  percent: number;
+  tone: 'danger' | 'warning' | 'safe' | 'infinite';
+  label: string;
+} {
+  if (v === null || !Number.isFinite(v)) {
+    return { value: 'inf', percent: 100, tone: 'infinite', label: 'no burn detected' };
+  }
   const days = Math.max(0, Math.round(v * 30));
-  return { value: String(days), percent: Math.min(100, Math.max(6, (days / 90) * 100)) };
+  const tone = days < 30 ? 'danger' : days < 90 ? 'warning' : 'safe';
+  const label = days < 30 ? 'survival mode' : days < 90 ? 'watch closely' : 'stable buffer';
+  return { value: String(days), percent: Math.min(100, Math.max(6, (days / 120) * 100)), tone, label };
 }
 
 export function MetricsCards({ metrics, currency }: Props) {
@@ -36,7 +45,10 @@ export function MetricsCards({ metrics, currency }: Props) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)]">
-      <Card className="flex min-h-[340px] items-center justify-center bg-bg-elev-1">
+      <Card className="relative flex min-h-[380px] items-center justify-center overflow-hidden bg-bg-elev-1">
+        <div className="absolute left-5 top-5 rounded-full border border-border bg-bg-elev-2 px-3 py-1 text-xs font-medium text-muted-foreground">
+          {runway.label}
+        </div>
         <CardContent className="w-full max-w-xl space-y-8 p-8 text-center">
           <div>
             <p className="numeric text-[clamp(7rem,18vw,16rem)] font-semibold leading-[0.82] text-foreground">
@@ -44,11 +56,23 @@ export function MetricsCards({ metrics, currency }: Props) {
             </p>
             <p className="mt-5 text-2xl font-medium text-muted-foreground">days runway</p>
           </div>
-          <div className="mx-auto h-5 max-w-md overflow-hidden rounded-full border border-border bg-bg-elev-2 p-0.5">
+          <div className="mx-auto h-5 max-w-md overflow-hidden rounded-full border border-border bg-bg-elev-2 p-0.5 shadow-inset-highlight">
             <div
-              className="h-full rounded-full bg-[repeating-linear-gradient(135deg,hsl(var(--accent))_0_8px,hsl(160_70%_31%)_8px_16px)]"
+              className={
+                runway.tone === 'danger'
+                  ? 'h-full rounded-full bg-danger'
+                  : runway.tone === 'warning'
+                    ? 'h-full rounded-full bg-warning'
+                    : 'h-full rounded-full bg-[repeating-linear-gradient(135deg,hsl(var(--accent))_0_8px,hsl(160_70%_31%)_8px_16px)]'
+              }
               style={{ width: `${runway.percent}%` }}
             />
+          </div>
+          <div className="mx-auto flex max-w-md items-center justify-between text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            <span>0d</span>
+            <span>30d</span>
+            <span>90d</span>
+            <span>120d+</span>
           </div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-muted-foreground">Burnrate</p>
         </CardContent>
@@ -56,13 +80,15 @@ export function MetricsCards({ metrics, currency }: Props) {
 
       <div className="grid content-start grid-cols-2 gap-3">
         {items.map((it) => (
-          <Card key={it.label} className="px-4 py-3">
-            <CardContent className="space-y-1 p-0">
+          <Card key={it.label} className="group px-4 py-3 transition-colors hover:bg-bg-elev-3">
+            <CardContent className="flex min-h-28 flex-col justify-between gap-3 p-0">
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 {it.label}
               </p>
-              <p className="numeric text-xl font-semibold text-foreground">{it.value}</p>
-              {it.hint && <p className="text-xs text-muted-foreground">{it.hint}</p>}
+              <div>
+                <p className="numeric text-xl font-semibold text-foreground">{it.value}</p>
+                {it.hint && <p className="mt-1 text-xs text-muted-foreground">{it.hint}</p>}
+              </div>
             </CardContent>
           </Card>
         ))}

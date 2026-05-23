@@ -79,7 +79,7 @@ These are documented in shadcn's own docs; we only document them here if we modi
 - **Purpose:** Renders the dashboard's headline runway hero plus compact secondary metric cards.
 - **Props:** `{ metrics: DashboardMetrics; currency: string }`.
 - **Used by:** `/dashboard`.
-- **Notes:** Runway days are a presentation-only conversion from `metrics.runwayMonths`; the underlying analytics output is unchanged.
+- **Notes:** Runway days are a presentation-only conversion from `metrics.runwayMonths`; the underlying analytics output is unchanged. Visual tone changes at <30 days, <90 days, and stable-buffer ranges.
 
 ### `DevServiceWorkerCleanup`
 

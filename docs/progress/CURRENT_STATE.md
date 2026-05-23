@@ -3,7 +3,7 @@
 _Single source of truth for what exists and what's next. Update at every Session End._
 
 **Last updated:** 2026-05-23
-**Updated by:** Session 18 - Desktop visual redesign completed. **ALL PRE-DEPLOY FEATURES + RECURRING RULES + EXPORT FORMATS SHIPPED. Ready for Vercel deploy after final visual review.**
+**Updated by:** Session 18 - Desktop visual redesign + polish completed. **ALL PRE-DEPLOY FEATURES + RECURRING RULES + EXPORT FORMATS SHIPPED. Ready for Vercel deploy after final visual review.**
 
 ---
 
@@ -14,7 +14,9 @@ _Single source of truth for what exists and what's next. Update at every Session
   - `/dashboard` now leads with a large runway hero and fuel-gauge bar while retaining the same dashboard data and period controls.
   - Primary desktop pages (`/`, `/transactions`, `/dashboard`, `/accounts`, `/categories`, `/recurring`, `/exports`, `/settings`, edit transaction) now use wider desktop layouts with side-by-side form/list panes where appropriate.
   - Shared primitives (`Card`, `Button`, `Input`, `Select`, `Label`) and dense list/table surfaces were restyled without changing schemas, actions, analytics, exports, or database behavior.
-  - Verification: `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npx vitest run` (87 passing), and route smoke checks for all primary routes pass. Browser plugin DOM inspection succeeded; screenshot capture timed out in the in-app browser.
+  - Follow-up polish added richer paper background depth, grouped navigation, runway safety labels/colors, category breakdown bars, transaction row hover states, and framed filter/export workspaces.
+  - Browser tab favicon now uses the same charcoal/emerald Burnrate mark as the app navigation.
+  - Verification: `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npx vitest run` (87 passing), and production route smoke checks for all primary routes pass. Browser plugin DOM inspection succeeded; screenshot capture timed out in the in-app browser.
 - [x] **F006 - Recurring rules (Session 17).**
   - `/recurring` route with rule create/edit/pause/resume UI, active/paused lists, NavBar link, and Dexie sync support.
   - `RecurringRuleSchema` in `core/domain/recurringRule.ts` is the Zod source of truth for rule rows, DTOs, and export shapes.
@@ -155,17 +157,17 @@ See `docs/deployment/VERCEL.md` for detailed deploy steps.
 
 ## Bundle (current)
 
-From `npm run build` on 2026-05-23 (post F006 recurring rules):
+From `npm run build` on 2026-05-23 (post desktop redesign polish):
 
 ```
-/                          3.15 kB - 190 kB First Load JS
-/accounts                  5.61 kB - 145 kB First Load JS
-/categories                8.01 kB - 147 kB First Load JS
-/dashboard                 3.41 kB - 120 kB First Load JS
-/exports                   5.18 kB - 135 kB First Load JS
-/recurring                 6.38 kB - 176 kB First Load JS
-/settings                  3.78 kB - 133 kB First Load JS
-/transactions              4.79 kB - 177 kB First Load JS
+/                          3.13 kB - 191 kB First Load JS
+/accounts                  5.76 kB - 145 kB First Load JS
+/categories                8.17 kB - 148 kB First Load JS
+/dashboard                 3.57 kB - 120 kB First Load JS
+/exports                   5.38 kB - 135 kB First Load JS
+/recurring                 6.53 kB - 177 kB First Load JS
+/settings                  3.95 kB - 134 kB First Load JS
+/transactions              4.98 kB - 177 kB First Load JS
 /transactions/[id]/edit    3.02 kB - 179 kB First Load JS
 /api/health                122 B   - 105 kB
 ```

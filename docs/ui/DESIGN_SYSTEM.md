@@ -12,6 +12,7 @@ Tokens, type, spacing. Tailored to feel like a quiet paper-and-ink fintech dashb
 - **Desktop-first for the app shell.** Current redesign prioritizes the web layout; mobile remains functional but is not the design source.
 - **Information-dense, never noisy.** Charts, tables, and forms are compact enough for repeated daily use.
 - **Runway as the marquee.** Dashboard hero treatment centers a large runway number and a simple emerald fuel gauge.
+- **State is visible.** Runway uses calm labels plus danger/warning/accent gauge colors so urgency is legible without shouting.
 
 ## Color tokens (light + dark)
 
@@ -60,6 +61,7 @@ Multiples of 4px. Tailwind defaults are fine. Standard rhythm:
 - Section spacing: `gap-6` between cards.
 - Touch targets: minimum 44px height for any tappable element on mobile.
 - Desktop pages use a wider `max-w-5xl` / `max-w-6xl` shell where the workflow benefits from side-by-side form and list panes.
+- The primary nav is a grouped pill: daily workflow links first, setup/export/settings links second.
 
 ## Components (shadcn + our extensions)
 
