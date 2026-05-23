@@ -3,45 +3,75 @@
 @tailwind utilities;
 
 @layer base {
+  /* Light theme — default */
   :root {
     --bg-base: 0 0% 99%;
-    --bg-elev-1: 220 14% 96%;
-    --bg-elev-2: 220 14% 92%;
+    --bg-elev-1: 0 0% 100%;
+    --bg-elev-2: 220 14% 96%;
+    --bg-elev-3: 0 0% 100%;
+
     --fg: 220 14% 12%;
-    --fg-muted: 220 10% 40%;
-    --border: 220 14% 88%;
+    --fg-muted: 220 9% 42%;
+    --fg-subtle: 220 8% 58%;
+
+    --border: 220 14% 90%;
+    --ring: 160 84% 39%;
 
     --accent: 160 84% 39%;
     --accent-fg: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --danger: 0 72% 51%;
+    --accent-soft: 160 70% 94%;
+
     --positive: 160 84% 39%;
     --negative: 0 72% 51%;
+    --warning: 38 92% 50%;
+    --danger: 0 72% 51%;
 
     --chart-1: 160 84% 39%;
-    --chart-2: 217 91% 60%;
+    --chart-2: 217 91% 55%;
     --chart-3: 38 92% 50%;
-    --chart-4: 280 65% 60%;
+    --chart-4: 280 65% 55%;
     --chart-5: 220 14% 50%;
 
+    --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.12);
+    --shadow-popover: 0 16px 48px -12px rgba(16, 24, 40, 0.18);
+    --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-    --font-mono: 'Geist Mono', ui-monospace, monospace;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
   }
 
+  /* Dark theme — primary designed surface */
   .dark {
-    --bg-base: 220 14% 8%;
-    --bg-elev-1: 220 14% 11%;
-    --bg-elev-2: 220 14% 14%;
+    --bg-base: 230 14% 6%;
+    --bg-elev-1: 228 13% 10%;
+    --bg-elev-2: 226 12% 14%;
+    --bg-elev-3: 224 11% 18%;
+
     --fg: 220 14% 96%;
-    --fg-muted: 220 10% 65%;
+    --fg-muted: 220 9% 62%;
+    --fg-subtle: 220 8% 48%;
+
     --border: 220 14% 18%;
+    --ring: 160 70% 50%;
 
     --accent: 160 70% 45%;
     --accent-fg: 220 14% 8%;
+    --accent-soft: 160 50% 18%;
+
+    --positive: 160 70% 55%;
+    --negative: 350 80% 65%;
     --warning: 38 92% 60%;
-    --danger: 0 72% 60%;
-    --positive: 160 70% 45%;
-    --negative: 0 72% 60%;
+    --danger: 350 80% 65%;
+
+    --chart-1: 160 70% 55%;
+    --chart-2: 200 80% 60%;
+    --chart-3: 38 92% 60%;
+    --chart-4: 280 65% 65%;
+    --chart-5: 220 14% 60%;
+
+    --shadow-card: 0 4px 24px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    --shadow-popover: 0 16px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
   * {
@@ -50,10 +80,19 @@
 
   body {
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    background: hsl(var(--bg-base));
+    color: hsl(var(--fg));
   }
 
-  /* Tabular numbers wherever they help */
-  table, .tabular {
+  table,
+  .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Mono + tabular for monetary values, dates, counts. */
+  .numeric {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
   }
 }
