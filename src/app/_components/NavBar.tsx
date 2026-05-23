@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Route } from 'next';
-import { Menu, X, Flame } from 'lucide-react';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
 import { cn } from '@/core/lib/cn';
 
 type NavLink = { href: Route; label: string };
@@ -20,6 +20,13 @@ const NAV_LINKS: NavLink[] = [
   { href: '/settings' as Route, label: 'Settings' },
 ];
 
+const WORKFLOW_LINKS = NAV_LINKS.filter((link) =>
+  ['/', '/transactions', '/dashboard'].includes(link.href),
+);
+const ORGANIZE_LINKS = NAV_LINKS.filter((link) =>
+  ['/accounts', '/categories', '/recurring', '/exports', '/settings'].includes(link.href),
+);
+
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/';
   return pathname === href || pathname.startsWith(href + '/');
@@ -30,42 +37,49 @@ export function NavBar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <nav className="-mx-6 mb-8 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex max-w-2xl items-center justify-between px-6 py-3">
+    <nav className="mb-10 rounded-[1.35rem] border border-border bg-bg-elev-1/82 px-3 py-2 shadow-card backdrop-blur supports-[backdrop-filter]:bg-bg-elev-1/72">
+      <div className="mx-auto flex items-center justify-between">
         <Link
           href="/"
-          className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
+          className="group flex items-center gap-2 rounded-full px-2 text-sm font-semibold tracking-normal text-foreground"
           onClick={() => setOpen(false)}
         >
-          <Flame className="h-4 w-4 text-accent" aria-hidden />
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-foreground text-background" aria-hidden>
+            <span className="h-2 w-2 rounded-full bg-accent" />
+          </span>
           Burnrate
+          <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
         </Link>
 
         <ul className="hidden items-center gap-1 md:flex">
-          {NAV_LINKS.map((link) => {
-            const active = isActive(pathname, link.href);
-            return (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className={cn(
-                    'rounded-md px-3 py-1.5 text-sm transition-colors',
-                    active
-                      ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            );
-          })}
+          {[WORKFLOW_LINKS, ORGANIZE_LINKS].map((group, index) => (
+            <li key={index} className="flex items-center gap-0.5">
+              {index > 0 ? <span className="mx-1 h-5 w-px bg-border" aria-hidden /> : null}
+              {group.map((link) => {
+                const active = isActive(pathname, link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={cn(
+                      'rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                      active
+                        ? 'bg-foreground text-background'
+                        : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
+                    )}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </li>
+          ))}
         </ul>
 
         <button
           type="button"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground md:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground hover:bg-bg-elev-2 md:hidden"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
@@ -75,8 +89,8 @@ export function NavBar() {
       </div>
 
       {open ? (
-        <div className="border-t border-border md:hidden">
-          <ul className="mx-auto flex max-w-2xl flex-col gap-1 px-3 py-3">
+        <div className="mt-2 border-t border-border pt-2 md:hidden">
+          <ul className="mx-auto flex flex-col gap-1">
             {NAV_LINKS.map((link) => {
               const active = isActive(pathname, link.href);
               return (
@@ -85,10 +99,10 @@ export function NavBar() {
                     href={link.href}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      'block rounded-md px-3 py-2 text-sm transition-colors',
+                      'block rounded-full px-3 py-2 text-sm transition-colors',
                       active
-                        ? 'bg-muted text-foreground'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        ? 'bg-foreground text-background'
+                        : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
                     )}
                     aria-current={active ? 'page' : undefined}
                   >

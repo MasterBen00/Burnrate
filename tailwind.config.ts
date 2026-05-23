@@ -18,6 +18,11 @@ const config: Config = {
       colors: {
         background: 'hsl(var(--bg-base))',
         foreground: 'hsl(var(--fg))',
+        'fg-muted': 'hsl(var(--fg-muted))',
+        'fg-subtle': 'hsl(var(--fg-subtle))',
+        'bg-elev-1': 'hsl(var(--bg-elev-1))',
+        'bg-elev-2': 'hsl(var(--bg-elev-2))',
+        'bg-elev-3': 'hsl(var(--bg-elev-3))',
         muted: {
           DEFAULT: 'hsl(var(--bg-elev-1))',
           foreground: 'hsl(var(--fg-muted))',
@@ -27,15 +32,16 @@ const config: Config = {
           foreground: 'hsl(var(--fg))',
         },
         popover: {
-          DEFAULT: 'hsl(var(--bg-elev-2))',
+          DEFAULT: 'hsl(var(--bg-elev-3))',
           foreground: 'hsl(var(--fg))',
         },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--border))',
-        ring: 'hsl(var(--accent))',
+        ring: 'hsl(var(--ring))',
         accent: {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-fg))',
+          soft: 'hsl(var(--accent-soft))',
         },
         warning: 'hsl(var(--warning))',
         danger: 'hsl(var(--danger))',
@@ -57,9 +63,15 @@ const config: Config = {
         display: ['2.25rem', { lineHeight: '2.5rem', fontWeight: '600' }],
       },
       borderRadius: {
-        lg: '0.75rem',
-        md: '0.5rem',
-        sm: '0.375rem',
+        sm: '0.375rem', // 6px
+        md: '0.625rem', // 10px — buttons, inputs
+        lg: '0.875rem', // 14px — cards, dialogs
+        xl: '1.25rem', // 20px — hero KPI card
+      },
+      boxShadow: {
+        card: 'var(--shadow-card)',
+        popover: 'var(--shadow-popover)',
+        'inset-highlight': 'var(--shadow-inset-highlight)',
       },
     },
   },

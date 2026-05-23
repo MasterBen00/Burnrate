@@ -1,3 +1,4 @@
+import { Tag } from 'lucide-react';
 import { CategoryCard } from '@/features/categories/components/client/CategoryCard';
 import { listCategoryTree } from '@/features/categories/queries';
 
@@ -7,8 +8,19 @@ export async function CategoryTree({ includeArchived = false }: { includeArchive
 
   if (roots.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center">
-        <p className="text-sm text-muted-foreground">No categories yet. Add one above.</p>
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-bg-elev-1 px-6 py-12 text-center">
+        <span className="grid h-12 w-12 place-items-center rounded-full border border-border bg-bg-elev-2 text-muted-foreground">
+          <Tag className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-foreground">Add your first category</p>
+          <p className="mx-auto max-w-sm text-xs text-muted-foreground">
+            Categories drive discretionary vs mandatory metrics in your AI export. Try
+            <span className="font-medium text-foreground"> Groceries</span>,
+            <span className="font-medium text-foreground"> Rent</span>, or
+            <span className="font-medium text-foreground"> Coffee</span> to start.
+          </p>
+        </div>
       </div>
     );
   }

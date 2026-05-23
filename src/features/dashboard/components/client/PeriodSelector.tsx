@@ -48,7 +48,7 @@ export function PeriodSelector({ active, customFrom, customTo }: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-2 flex gap-2 overflow-x-auto px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:px-0">
         {PRESETS.map((p) => (
           <Button
             key={p.id}
@@ -57,6 +57,7 @@ export function PeriodSelector({ active, customFrom, customTo }: Props) {
             variant={active === p.id ? 'default' : 'outline'}
             disabled={isPending}
             onClick={() => setPreset(p.id)}
+            className="shrink-0"
           >
             {p.label}
           </Button>

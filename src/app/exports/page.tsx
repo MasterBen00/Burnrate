@@ -9,12 +9,12 @@ export default async function ExportsPage() {
   await ensureDefaults();
 
   return (
-    <main className="container mx-auto max-w-3xl px-6 py-10">
+    <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
 
       <header className="mb-8 space-y-1">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME}</p>
-        <h1 className="font-display text-foreground">AI-ready exports</h1>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{APP_NAME}</p>
+        <h1 className="text-3xl font-semibold text-foreground">AI-ready exports</h1>
         <p className="text-sm text-muted-foreground">
           Generate a structured snapshot of your finances and paste it into Claude, ChatGPT, or Gemini.
         </p>

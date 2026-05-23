@@ -6,12 +6,18 @@ Move items between sections as state changes. Newest at the top within each sect
 
 ## Backlog (post-deploy - pick from real-world usage)
 
-- [ ] **🚀 NEXT: Provision Turso + Vercel deploy** — commit `feat/pre-deploy-complete`, merge, provision Turso prod DB, run migration, create Vercel project with env vars. See `docs/deployment/VERCEL.md`.
+- [ ] **🚀 NEXT: Provision Turso + Vercel deploy** — commit current branch, merge, provision Turso prod DB, run migration, create Vercel project with env vars. See `docs/deployment/VERCEL.md`.
 - [ ] **Smoke test** — generate a Markdown export for last 30 days, paste into Claude/ChatGPT, verify the analysis is useful in one shot. Update `KNOWN_ISSUES` if anything is missing.
 - [ ] **F005-chunking** - When token estimate exceeds the hard limit even after collapse, return `ExportArtifact[]` with a shared Global Summary per chunk.
 - [ ] **More tests** - `runway`, `savingsRate`, `categoryBreakdown`, `topTransactions`, `priorPeriodOf`, `tldr` (round out analytics + export coverage).
-- [ ] **Balance SQL aggregate** - replace in-JS `computeBalances` fetch with a SQL aggregate query.
+- [ ] **Balance SQL aggregate** - replace in-JS `computeBalances` fetch with a SQL aggregate query. Also consolidates the projection's separate `loadProjection` fetch.
 - [ ] **Anomaly detection** (Phase 2) - `AnomalyDetector` analyzer; replace section 8 placeholder.
+- [ ] **Custom date popup** - swap native `<input type="date">` for a `react-day-picker` + Popover + Calendar primitive so the picker chrome matches Paper & Ink. Affects 6 call sites: PeriodSelector, ExportForm, QuickAddForm, AddRuleForm, RuleCard, TransactionFilters.
+- [ ] **Projection trend baseline** - improve `loadProjection`'s baseline to detect acceleration / deceleration instead of flat 30-day mean. Worth doing if the flat-line model misleads in practice.
+- [ ] **Category budgets** - monthly cap per category with progress bars on the dashboard. Largest user-visible feature still missing. Needs new `budgets` table + migration + UI surface.
+- [ ] **Recurring rule suggestions** - scan transaction history for repeating patterns (same amount/category every ~30 days) and suggest creating a rule. Reduces data-entry friction.
+- [ ] **Theme system live-update** - `matchMedia` listener in `ThemeSync` so OS theme changes apply without navigation.
+- [ ] **Projection on mobile** - verify the chart renders cleanly at 375px; tick density and zero-cross label position may need adjustment.
 
 ## In Progress
 
@@ -23,6 +29,10 @@ _(empty)_
 
 ## Done
 
+- [x] 2026-05-24 - **Forward balance projection (F007)** - Pure `projectBalance` analyzer with baseline net + recurring fire offset model; `loadProjection` query; `ProjectionChart` Recharts island under the runway hero; zero-cross marker + verdict subtitle; 10 Vitest cases passing. ADR 0008 + feature spec `007-projection.md`.
+- [x] 2026-05-24 - **Weekly digest export** - New `weekly-digest` format on F005. Pure markdown formatter with TL;DR, runway delta, top-5 categories with prior-week Δ, notable transactions, recurring fires, daily net sparkline, "Ask your AI" prompt block. `/exports` auto-snaps to Week period and hides model/intent toggles. `AI_EXPORT_SPEC.md` updated.
+- [x] 2026-05-24 - **Session 19 design polish** - Sparklines on KPI cards, top-tx magnitude bars, first-run welcome on Home, Accounts header stats, Settings Data & Privacy card, Quick Add success microinteraction, savings-rate overflow guard, dashboard custom-range crash fix, native date input dark mode, cashflow Y-axis compact ticks, survival-mode badge tone, top-transactions hierarchy, NatureBadge primitive, donut hover improvements, mobile recent-transactions card layout, mobile period selector scroll, NavBar hamburger visibility.
+- [x] 2026-05-23 - **Desktop visual redesign** - Reworked the app toward the provided Paper & Ink desktop reference with warm tokens, grouped pill navigation, matching favicon, wider page layouts, a runway dashboard hero with safety states, and restyled cards/forms/tables. Verification: typecheck, lint, build, 87 Vitest tests, and primary route smoke checks pass.
 - [x] 2026-05-23 - **F006 recurring rules** - Added `/recurring` CRUD + pause/resume, Quick-add/edit `sourceRuleId` stamping, pure recurring analyzer, `recurringRatio`, and populated Markdown/JSON/PDF recurring exports. Verification: typecheck, lint, 82 Vitest tests, production build pass.
 - [x] 2026-05-23 - **Pre-deploy polish** - Wired Settings `defaultAccountId` into `QuickAddForm`, added curated category icon picker/display, and dynamically split dashboard charts. `/dashboard` First Load dropped from 229 kB to 119 kB. Verification: typecheck, lint, 55 Vitest tests, production build pass.
 - [x] 2026-05-23 - **F005-csv/pdf** - Added CSV spreadsheet, PDF full report, and PDF summary export formats; wired `mimeType`, async `RangeExporter`, UI format selector/download handling, React PDF documents, and CSV tests. Verification: typecheck, 55 Vitest tests, production build pass.

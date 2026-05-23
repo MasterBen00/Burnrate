@@ -3,45 +3,75 @@
 @tailwind utilities;
 
 @layer base {
+  /* Light theme — default */
   :root {
-    --bg-base: 0 0% 99%;
-    --bg-elev-1: 220 14% 96%;
-    --bg-elev-2: 220 14% 92%;
-    --fg: 220 14% 12%;
-    --fg-muted: 220 10% 40%;
-    --border: 220 14% 88%;
+    --bg-base: 42 36% 95%;
+    --bg-elev-1: 42 36% 97%;
+    --bg-elev-2: 42 24% 91%;
+    --bg-elev-3: 42 30% 99%;
+
+    --fg: 60 5% 11%;
+    --fg-muted: 42 4% 41%;
+    --fg-subtle: 42 6% 58%;
+
+    --border: 40 17% 80%;
+    --ring: 160 84% 39%;
 
     --accent: 160 84% 39%;
     --accent-fg: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --danger: 0 72% 51%;
+    --accent-soft: 151 55% 91%;
+
     --positive: 160 84% 39%;
     --negative: 0 72% 51%;
+    --warning: 38 92% 50%;
+    --danger: 0 72% 51%;
 
     --chart-1: 160 84% 39%;
-    --chart-2: 217 91% 60%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 220 14% 50%;
+    --chart-2: 174 60% 42%;
+    --chart-3: 38 78% 52%;
+    --chart-4: 14 70% 58%;
+    --chart-5: 220 14% 48%;
+
+    --shadow-card: 0 1px 0 rgba(28, 29, 26, 0.04), 0 14px 36px -32px rgba(28, 29, 26, 0.34);
+    --shadow-popover: 0 18px 48px -24px rgba(28, 29, 26, 0.28);
+    --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.52);
 
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-    --font-mono: 'Geist Mono', ui-monospace, monospace;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
   }
 
+  /* Dark theme — primary designed surface */
   .dark {
-    --bg-base: 220 14% 8%;
-    --bg-elev-1: 220 14% 11%;
-    --bg-elev-2: 220 14% 14%;
-    --fg: 220 14% 96%;
-    --fg-muted: 220 10% 65%;
-    --border: 220 14% 18%;
+    --bg-base: 50 10% 8%;
+    --bg-elev-1: 48 9% 11%;
+    --bg-elev-2: 48 8% 15%;
+    --bg-elev-3: 48 8% 18%;
+
+    --fg: 42 30% 94%;
+    --fg-muted: 42 10% 64%;
+    --fg-subtle: 42 8% 48%;
+
+    --border: 44 8% 24%;
+    --ring: 160 70% 50%;
 
     --accent: 160 70% 45%;
     --accent-fg: 220 14% 8%;
+    --accent-soft: 160 38% 18%;
+
+    --positive: 160 70% 55%;
+    --negative: 350 80% 65%;
     --warning: 38 92% 60%;
-    --danger: 0 72% 60%;
-    --positive: 160 70% 45%;
-    --negative: 0 72% 60%;
+    --danger: 350 80% 65%;
+
+    --chart-1: 160 70% 55%;
+    --chart-2: 174 55% 55%;
+    --chart-3: 38 88% 62%;
+    --chart-4: 14 70% 62%;
+    --chart-5: 42 12% 60%;
+
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03);
+    --shadow-popover: 0 16px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
   * {
@@ -50,10 +80,87 @@
 
   body {
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    background:
+      radial-gradient(circle at 18% 0%, rgba(16, 185, 129, 0.08), transparent 28rem),
+      radial-gradient(circle at 88% 14%, rgba(212, 204, 187, 0.34), transparent 24rem),
+      linear-gradient(rgba(28, 29, 26, 0.025) 1px, transparent 1px),
+      hsl(var(--bg-base));
+    background-attachment: fixed, fixed, fixed, fixed;
+    background-size: auto, auto, 100% 32px, auto;
+    color: hsl(var(--fg));
   }
 
-  /* Tabular numbers wherever they help */
-  table, .tabular {
+  table,
+  .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Mono + tabular for monetary values, dates, counts. */
+  .numeric {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: 0;
+  }
+
+  .display {
+    letter-spacing: 0;
+  }
+
+  /* Date/time inputs: force color-scheme to match theme so the browser's
+     native picker chrome (icon + popup calendar) renders dark in dark mode
+     instead of the bright default. */
+  input[type='date'],
+  input[type='datetime-local'],
+  input[type='time'],
+  input[type='month'],
+  input[type='week'] {
+    color-scheme: light;
+  }
+  .dark input[type='date'],
+  .dark input[type='datetime-local'],
+  .dark input[type='time'],
+  .dark input[type='month'],
+  .dark input[type='week'] {
+    color-scheme: dark;
+  }
+
+  /* Make the calendar indicator icon legible in both themes and tint it on hover. */
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator,
+  input[type='month']::-webkit-calendar-picker-indicator,
+  input[type='week']::-webkit-calendar-picker-indicator {
+    opacity: 0.65;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 4px;
+    transition: opacity 120ms ease, background-color 120ms ease;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator:hover,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator:hover,
+  input[type='month']::-webkit-calendar-picker-indicator:hover,
+  input[type='week']::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background-color: hsl(var(--bg-elev-2));
+  }
+  /* In dark mode, color-scheme: dark already renders the icon light. Don't
+     re-invert (that flips it back to black). Just keep it solid + brighten on hover. */
+  .dark input[type='date']::-webkit-calendar-picker-indicator,
+  .dark input[type='datetime-local']::-webkit-calendar-picker-indicator,
+  .dark input[type='month']::-webkit-calendar-picker-indicator,
+  .dark input[type='week']::-webkit-calendar-picker-indicator {
+    opacity: 0.9;
+  }
+  .dark input[type='date']::-webkit-calendar-picker-indicator:hover,
+  .dark input[type='datetime-local']::-webkit-calendar-picker-indicator:hover,
+  .dark input[type='month']::-webkit-calendar-picker-indicator:hover,
+  .dark input[type='week']::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background-color: hsl(var(--bg-elev-3));
   }
 }

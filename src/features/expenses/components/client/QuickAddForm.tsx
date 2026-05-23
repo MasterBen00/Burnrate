@@ -1,17 +1,18 @@
 'use client';
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
+import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { enqueueCreate, enqueueUpdate } from '@/features/expenses/offline';
 import { invalidateSync } from '@/core/dexie/sync';
-import { toMinorUnits } from '@/core/lib/money';
+import { formatMoneyDisplay, toMinorUnits } from '@/core/lib/money';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
 import { useSettingsStore } from '@/core/config/settings-store';
 
@@ -95,9 +96,17 @@ export function QuickAddForm({
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [status, setStatus] = useState<{ kind: 'idle' } | { kind: 'ok' } | { kind: 'err'; msg: string }>({
-    kind: 'idle',
-  });
+  const [status, setStatus] = useState<
+    | { kind: 'idle' }
+    | { kind: 'ok'; label: string; amountDisplay: string }
+    | { kind: 'err'; msg: string }
+  >({ kind: 'idle' });
+  const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (dismissTimer.current) clearTimeout(dismissTimer.current);
+    };
+  }, []);
   const settingsDefaultAccountId = useSettingsStore((settings) => settings.defaultAccountId);
 
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
@@ -207,6 +216,7 @@ export function QuickAddForm({
               localStorage.setItem(LAST_USED_CATEGORY_KEY, values.categoryId);
             }
           }
+          const amountDisplay = formatMoneyDisplay(amountMinor, currency);
           reset({
             kind: values.kind,
             amount: '',
@@ -217,7 +227,11 @@ export function QuickAddForm({
             date: initialDate,
             sourceRuleId: '',
           });
-          setStatus({ kind: 'ok' });
+          setStatus({ kind: 'ok', label: values.kind, amountDisplay });
+          if (dismissTimer.current) clearTimeout(dismissTimer.current);
+          dismissTimer.current = setTimeout(() => {
+            setStatus((cur) => (cur.kind === 'ok' ? { kind: 'idle' } : cur));
+          }, 2500);
         }
       } catch (e) {
         setStatus({ kind: 'err', msg: e instanceof Error ? e.message : 'Failed to save' });
@@ -237,7 +251,10 @@ export function QuickAddForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {recurringRules.length > 0 && (
         <div className="space-y-1.5">
-          <Label htmlFor="sourceRuleId">Recurring rule (optional)</Label>
+          <Label htmlFor="sourceRuleId" className="flex items-center gap-1.5">
+            <span>Recurring rule</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <div className="flex gap-2">
             <Select
               id="sourceRuleId"
@@ -274,7 +291,7 @@ export function QuickAddForm({
         {(['expense', 'income', 'transfer'] as const).map((k) => (
           <label
             key={k}
-            className="flex-1 cursor-pointer rounded-md border border-border px-3 py-2 text-center text-sm capitalize has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-foreground"
+            className="flex-1 cursor-pointer rounded-full border border-border px-3 py-2 text-center text-sm capitalize transition-colors has-[:checked]:border-foreground has-[:checked]:bg-foreground has-[:checked]:text-background"
           >
             <input type="radio" value={k} className="sr-only" {...register('kind')} />
             {k}
@@ -340,13 +357,16 @@ export function QuickAddForm({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="date">Date</Label>
           <Input id="date" type="date" {...register('date')} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="note">Note (optional)</Label>
+          <Label htmlFor="note" className="flex items-center gap-1.5">
+            <span>Note</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <Input id="note" placeholder="e.g. Iftar with family" {...register('note')} />
         </div>
       </div>
@@ -359,7 +379,16 @@ export function QuickAddForm({
         >
           {isPending ? 'Saving...' : mode === 'edit' ? 'Update' : 'Add'}
         </Button>
-        {mode === 'create' && status.kind === 'ok' && <span className="text-xs text-positive">Saved.</span>}
+        {mode === 'create' && status.kind === 'ok' && (
+          <span
+            role="status"
+            aria-live="polite"
+            className="inline-flex animate-in fade-in slide-in-from-left-1 items-center gap-1.5 rounded-full border border-positive/30 bg-positive/10 px-2.5 py-1 text-xs font-medium text-positive transition-opacity"
+          >
+            <Check size={12} aria-hidden />
+            Added {status.label} · {status.amountDisplay}
+          </span>
+        )}
         {status.kind === 'err' && <span className="text-xs text-danger">{status.msg}</span>}
         {mode === 'edit' && (
           <button

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { ThemeScript } from './_components/ThemeScript';
 import { DevServiceWorkerCleanup } from './_components/DevServiceWorkerCleanup';
@@ -12,6 +13,18 @@ import { dumpCategories } from '@/features/categories/sync-actions';
 import { dumpRecurringRules } from '@/features/recurring/sync-actions';
 import { applyOutboxCreate, updateTransaction, deleteTransaction } from '@/features/expenses/actions';
 
+const fontSans = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-sans',
+});
+
+const fontMono = JetBrains_Mono({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-mono',
+});
+
 export const metadata: Metadata = {
   title: 'Burnrate',
   description: 'Personal money management with AI-ready financial exports.',
@@ -19,11 +32,12 @@ export const metadata: Metadata = {
   applicationName: 'Burnrate',
   icons: {
     icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
       { url: '/favicon.png', sizes: '32x32', type: 'image/png' },
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
     apple: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
-    shortcut: ['/favicon.png'],
+    shortcut: ['/favicon.svg'],
   },
   appleWebApp: {
     capable: true,
@@ -33,7 +47,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#10b981',
+  themeColor: '#0d0e12',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -42,7 +56,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${fontSans.variable} ${fontMono.variable}`} suppressHydrationWarning>
       <head>
         <DevServiceWorkerCleanup />
         <ThemeScript />

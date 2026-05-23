@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatMoneyDisplay } from '@/core/lib/money';
+import { NatureBadge } from '@/features/categories/components/NatureBadge';
 import type { DashboardData } from '@/features/dashboard/dto';
 
 export function CategoryBreakdownList({
@@ -22,23 +23,31 @@ export function CategoryBreakdownList({
         ) : (
           <ul className="divide-y divide-border">
             {items.slice(0, limit).map((c) => (
-              <li key={c.categoryId ?? 'uncat'} className="flex items-center justify-between px-6 py-2.5">
-                <div className="flex min-w-0 items-baseline gap-2">
-                  {c.color && (
-                    <span
-                      aria-hidden
-                      className="inline-block h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: c.color }}
-                    />
-                  )}
-                  <p className="truncate text-sm">{c.name}</p>
-                  <span className="text-xs uppercase tracking-wide text-muted-foreground">{c.nature}</span>
+              <li key={c.categoryId ?? 'uncat'} className="space-y-2 px-6 py-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-baseline gap-2">
+                    {c.color && (
+                      <span
+                        aria-hidden
+                        className="inline-block h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: c.color }}
+                      />
+                    )}
+                    <p className="truncate text-sm">{c.name}</p>
+                    <NatureBadge nature={c.nature} />
+                  </div>
+                  <div className="flex shrink-0 items-baseline gap-3">
+                    <span className="numeric text-sm">{formatMoneyDisplay(c.total, currency)}</span>
+                    <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">
+                      {Math.round(c.percentOfSpend * 100)}%
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-baseline gap-3">
-                  <span className="font-mono text-sm tabular-nums">{formatMoneyDisplay(c.total, currency)}</span>
-                  <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">
-                    {Math.round(c.percentOfSpend * 100)}%
-                  </span>
+                <div className="h-1.5 overflow-hidden rounded-full bg-bg-elev-2">
+                  <div
+                    className="h-full rounded-full bg-accent"
+                    style={{ width: `${Math.max(3, Math.round(c.percentOfSpend * 100))}%` }}
+                  />
                 </div>
               </li>
             ))}

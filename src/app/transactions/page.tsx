@@ -63,10 +63,11 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   return (
-    <main className="container mx-auto max-w-4xl px-6 py-10">
+    <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
       <header className="mb-6 space-y-1">
-        <h1 className="font-display text-foreground">Transactions</h1>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Burnrate</p>
+        <h1 className="text-3xl font-semibold text-foreground">Transactions</h1>
         <p className="text-sm text-muted-foreground">
           {total} transaction{total !== 1 ? 's' : ''} found
         </p>

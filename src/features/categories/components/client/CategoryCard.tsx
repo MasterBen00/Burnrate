@@ -18,9 +18,9 @@ import {
 import {
   CATEGORY_COLOR_OPTIONS,
   CATEGORY_ICON_OPTIONS,
-  CATEGORY_NATURE_CLASS,
   CATEGORY_NATURE_LABELS,
 } from '@/features/categories/labels';
+import { NatureBadge } from '@/features/categories/components/NatureBadge';
 import type { RootCategoryOption } from './AddCategoryForm';
 import { CategoryIcon } from './CategoryIcon';
 
@@ -127,7 +127,7 @@ export function CategoryCard({
   return (
     <li
       className={`${
-        depth === 0 ? 'rounded-lg border border-border bg-card' : 'border-b border-border last:border-b-0'
+        depth === 0 ? 'rounded-lg border border-border bg-card shadow-card' : 'border-b border-border last:border-b-0'
       } ${archived ? 'opacity-60' : ''}`}
     >
       <div className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between ${depth === 1 ? 'pl-10' : ''}`}>
@@ -143,9 +143,7 @@ export function CategoryCard({
             />
           )}
           <p className={`truncate ${depth === 0 ? 'font-medium' : 'text-sm'}`}>{category.name}</p>
-          <span className={`text-xs ${depth === 0 ? 'uppercase tracking-wide' : ''} ${CATEGORY_NATURE_CLASS[category.nature]}`}>
-            {CATEGORY_NATURE_LABELS[category.nature]}
-          </span>
+          <NatureBadge nature={category.nature} />
           {archived && <span className="text-xs text-muted-foreground">Archived</span>}
         </div>
 
@@ -175,7 +173,7 @@ export function CategoryCard({
       </div>
 
       {isEditing && (
-        <form onSubmit={handleSubmit(onSubmit)} className={`mx-4 mb-3 rounded-md border border-border bg-muted/30 p-3 ${depth === 1 ? 'ml-10' : ''}`}>
+        <form onSubmit={handleSubmit(onSubmit)} className={`mx-4 mb-3 rounded-md border border-border bg-bg-elev-1 p-3 ${depth === 1 ? 'ml-10' : ''}`}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={nameId}>Name</Label>

@@ -40,6 +40,14 @@ export function ExportForm({ onArtifact }: Props) {
   const [intent, setIntent] = useState<PromptIntent>('general');
   const [error, setError] = useState<string | null>(null);
   const isAiFormat = format === 'markdown' || format === 'json';
+  const isDigest = format === 'weekly-digest';
+
+  const onFormatChange = (next: ExportFormat) => {
+    setFormat(next);
+    if (next === 'weekly-digest' && preset !== 'this-week' && preset !== 'custom') {
+      setPreset('this-week');
+    }
+  };
 
   const rangeLabel = useMemo(() => {
     if (preset !== 'custom') return PRESETS.find((p) => p.id === preset)!.label;
@@ -78,7 +86,7 @@ export function ExportForm({ onArtifact }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
+      <div className="rounded-lg border border-border bg-bg-elev-1 p-3">
         <Label className="mb-1.5 block">Period</Label>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map((p) => (
@@ -109,16 +117,21 @@ export function ExportForm({ onArtifact }: Props) {
         <p className="mt-2 text-xs text-muted-foreground">Range: {rangeLabel}</p>
       </div>
 
-      <div className={`grid grid-cols-1 gap-3 ${isAiFormat ? 'sm:grid-cols-3' : 'sm:max-w-xs'}`}>
+      <div className="space-y-3 rounded-lg border border-border bg-bg-elev-1 p-3">
         <div className="space-y-1.5">
           <Label htmlFor="format">Format</Label>
-          <Select id="format" value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
+          <Select id="format" value={format} onChange={(e) => onFormatChange(e.target.value as ExportFormat)}>
             {Object.entries(FORMAT_LABELS).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>
             ))}
           </Select>
+          {isDigest && (
+            <p className="text-xs text-fg-subtle">
+              Compact week-over-week summary tuned for pasting into your AI of choice.
+            </p>
+          )}
         </div>
         {isAiFormat && (
           <>

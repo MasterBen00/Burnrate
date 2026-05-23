@@ -5,11 +5,12 @@ import type { RecurringRule } from '@/core/domain/recurringRule';
 import type { DateRange } from '@/core/lib/dates';
 import { buildAnalysisBundle } from '@/core/exports/analyzers/analysisBundle';
 import { formatMarkdown, type ModelTarget } from '@/core/exports/formatters/markdown';
+import { formatWeeklyDigest } from '@/core/exports/formatters/weeklyDigest';
 import { formatJson } from '@/core/exports/formatters/json';
 import { formatCsv } from '@/core/exports/formatters/csv';
 import type { PromptIntent } from '@/core/ai/prompts';
 
-export type ExportFormat = 'markdown' | 'json' | 'csv' | 'pdf-report' | 'pdf-summary';
+export type ExportFormat = 'markdown' | 'weekly-digest' | 'json' | 'csv' | 'pdf-report' | 'pdf-summary';
 
 export type ExportRequest = {
   range: DateRange;
@@ -71,6 +72,21 @@ export async function runRangeExporter(input: ExporterInput): Promise<ExportArti
       schemaVersion: bundle.meta.schemaVersion,
       generatedAt: bundle.meta.generatedAt,
       collapsedSections: md.collapsedSections,
+    };
+  }
+
+  if (input.request.format === 'weekly-digest') {
+    const d = formatWeeklyDigest(bundle);
+    return {
+      content: d.content,
+      mimeType: 'text/markdown',
+      format: 'weekly-digest',
+      range: bundle.range,
+      tokenEstimate: d.tokenEstimate,
+      sourceHash: bundle.meta.sourceHash,
+      schemaVersion: bundle.meta.schemaVersion,
+      generatedAt: bundle.meta.generatedAt,
+      collapsedSections: [],
     };
   }
 

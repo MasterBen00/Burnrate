@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ExportArtifact } from '@/core/exports/exporters/RangeExporter';
 
@@ -27,8 +28,17 @@ export function ExportPreview({ artifact }: { artifact: ExportArtifact | null })
 
   if (!artifact) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center">
-        <p className="text-sm text-muted-foreground">Generate an export to see the preview here.</p>
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-bg-elev-1 px-6 py-14 text-center">
+        <span className="grid h-12 w-12 place-items-center rounded-full border border-border bg-bg-elev-2 text-accent">
+          <Sparkles className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-foreground">Your export will appear here</p>
+          <p className="mx-auto max-w-sm text-xs text-muted-foreground">
+            Pick a period and click Generate. Paste the result into Claude, ChatGPT, or Gemini for a
+            one-shot financial analysis.
+          </p>
+        </div>
       </div>
     );
   }
@@ -66,7 +76,7 @@ export function ExportPreview({ artifact }: { artifact: ExportArtifact | null })
         <p className="text-xs text-muted-foreground">
           schema {artifact.schemaVersion} - source {artifact.sourceHash}
         </p>
-        <div className="space-y-4 rounded-lg border border-border bg-muted p-8 text-center">
+        <div className="space-y-4 rounded-lg border border-border bg-bg-elev-1 p-8 text-center">
           <div>
             <p className="text-sm font-medium">PDF generated - {approxKb} KB</p>
             <p className="mt-1 text-xs text-muted-foreground">{filename}</p>
@@ -98,7 +108,7 @@ export function ExportPreview({ artifact }: { artifact: ExportArtifact | null })
           </Button>
         </div>
       </div>
-      <pre className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-muted p-4 text-xs leading-relaxed">
+      <pre className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-bg-elev-1 p-4 text-xs leading-relaxed">
         <code>{artifact.content}</code>
       </pre>
     </div>

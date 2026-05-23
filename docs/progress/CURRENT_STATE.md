@@ -2,13 +2,42 @@
 
 _Single source of truth for what exists and what's next. Update at every Session End._
 
-**Last updated:** 2026-05-23
-**Updated by:** Session 17 - F006 recurring rules completed. **ALL PRE-DEPLOY FEATURES + RECURRING RULES + EXPORT FORMATS SHIPPED. Ready for Vercel deploy.**
+**Last updated:** 2026-05-24
+**Updated by:** Session 19 - Post-redesign design polish, weekly digest export, forward balance projection. **ALL PRE-DEPLOY FEATURES + RECURRING RULES + EXPORT FORMATS + PROJECTION SHIPPED. Ready for Vercel deploy.**
 
 ---
 
 ## Completed
 
+- [x] **Forward balance projection + design polish + weekly digest (Session 19).**
+  - **Forward balance projection (new feature, F007)** — pure analyzer `src/core/analytics/metrics/projection.ts` projects liquid balance day-by-day across a configurable horizon (default 90 days). Inputs: starting liquid balance (via `liquidAssets`), observed baseline net per day (last 30-day net flow / 30), active recurring rules. Layers each rule's actual fire amount on its scheduled day while subtracting that rule's per-day baseline share to avoid double-counting. Output includes `points[]`, `zeroCrossDate | null`, `startingBalance`, `endingBalance`, and `baselineNetMinor`. 10 Vitest cases passing (horizon length, flat baseline, zero-cross detection, already-at-zero edge, never-crosses, income step-up, expense step-down, paused-rules ignored, weekly cadence, determinism). Exposed via `loadProjection(todayIso, horizonDays)` in `features/dashboard/queries.ts`. New `ProjectionChart` Recharts island under the runway hero on `/dashboard` with red dashed `y=0` reference line and a vertical zero-cross marker labelled `"0 day · MM-DD"`. Card subtitle reads the verdict ("Hits zero on YYYY-MM-DD" or "Holds above zero across the window"). See `docs/decisions/adr/0008-balance-projection-model.md` and `docs/features/007-projection.md`.
+  - **Weekly digest export format (new format on F005).** New `weekly-digest` value in `ExportFormatSchema`. Pure formatter `src/core/exports/formatters/weeklyDigest.ts` builds a compact AI-targeted markdown (TL;DR with deltas, runway delta in days, top-5 spend by category with prior-week Δ%, notable transactions ≥1.5× period avg, recurring fires, daily net sparkline, "Ask your AI" ready-to-paste prompt block). Wired through the existing pure `RangeExporter`. `/exports` UI auto-snaps period to "Week" when this format is picked and hides model/intent toggles. `text/markdown` mime, `.md` filename. No schema bump (still `1.0.0`); see `docs/exports/AI_EXPORT_SPEC.md`.
+  - **Dashboard polish.** Sparkline primitive `src/components/ui/sparkline.tsx` (zero-dep SVG) wired into `MetricsCards` — Daily burn / Monthly burn show a red trend from the daily `out` series, Income shows a green trend from `in`. `TopTransactionsList` rows now render a 3px magnitude bar at the bottom, length proportional to amount/period-max, tinted by category color. Cashflow chart shows a "Not enough data to chart yet" empty state when fewer than 3 points or fewer than 2 non-zero points.
+  - **Home polish.** First-run welcome card replaces the empty Recent table when transaction count is 0 (icon + 3-step ladder + "form is below"/"on the left" hint). Header mobile-tightened (h1 drops to text-2xl, subtitle hidden on `<md`).
+  - **Accounts polish.** New `AccountsHeaderStats.tsx` server component renders an Active-accounts + Net-total stats strip above the list. Extra-currency totals shown as additional pills when present.
+  - **Settings polish.** New "Data & privacy" card articulates the no-in-app-AI / AI-ready-exports philosophy. Header mobile-tightened.
+  - **Quick Add success microinteraction.** Replaces the previous tiny "Saved." text with an animated green pill `✓ Added expense · BDT 574` that fades + slides in and auto-dismisses after 2.5s.
+  - **Savings-rate overflow guard.** Extreme rates (>±999%) now render `—` with hint `"income too low to compare"` instead of producing a 5-digit garbage percentage. `pct()` helper in `MetricsCards.tsx` returns `{ value, hint? }`.
+  - **Dashboard period custom-without-dates fix.** `?range=custom` without `from`/`to` no longer throws from `resolvePeriod`. The page keeps the Custom toggle visually selected but computes the data range with `DEFAULT_PERIOD` until both dates are picked.
+  - **Native date input dark mode fix.** `color-scheme: dark` set on every native `date`/`datetime-local`/`time`/`month`/`week` input under `.dark`, so the browser-native popup calendar chrome itself renders in dark mode (Chromium + Firefox). Calendar indicator icon kept at 0.9 opacity (no double-invert) with hover background on `--bg-elev-3`. Light mode keeps the default at 0.65 → 1.0 on hover. Applies globally — no per-component change needed.
+  - **Mobile pass.** Period selector chip strip now `overflow-x-auto` with hidden scrollbar on `<sm`, wraps on `sm+`. NavBar hamburger gets a visible border + foreground color. Recent transactions render as cards on `<sm`, table on `sm+`. Daily burn card stacks label + amount on `<sm`.
+  - **Cashflow Y-axis compact tick formatter.** `Intl.NumberFormat({ notation: 'compact' })` so the dashboard chart shows `-4.5K` instead of `-450000`.
+  - **Survival-mode badge tone.** Runway badge color-codes urgency: red/danger under 30d, amber/warning under 90d, green/safe above. Matches the runway tone calculation.
+  - **Top transactions hierarchy.** Each row gets a 7×7 category-tinted circle with income/expense arrow icon (`ArrowUpRight` / `ArrowDownRight`). `categoryColors` map plumbed through `dashboard/page.tsx`.
+  - **Nature badge component.** New `src/features/categories/components/NatureBadge.tsx` replaces the inline lowercase `<span>{nature}</span>` in category breakdown list and category cards. 4 tones for mandatory/discretionary/income/transfer.
+  - **Donut hover.** Active slice grows outward via Recharts `Sector` with stroke matching `--bg-base`. Tooltip restyled (bg-elev-3 + shadow-popover). Palette use forced (user-set category color no longer leaks into the donut, still drives the breakdown list dot).
+  - **Empty states** improved for recurring rules, categories, and exports preview (icon-in-circle + headline + helpful subtext).
+  - Retuned chart palette to warmer tones (`--chart-2/3/4/5`).
+  - 6 "(optional)" form labels normalized — pattern `<Label className="flex items-center gap-1.5"><span>Label</span><span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span></Label>` plus `items-end` on parent grids. Files: `AddRuleForm.tsx`, `QuickAddForm.tsx`, `AddCategoryForm.tsx`, `RuleCard.tsx`.
+  - **Verification:** `npx tsc --noEmit` clean. `npx vitest run` projection suite (10 cases) passing. Dev-server smoke for `/`, `/dashboard`, `/transactions`, `/accounts`, `/categories`, `/recurring`, `/exports`, `/settings`, `/dashboard?range=custom` all 200.
+- [x] **Desktop visual redesign from standalone reference (Session 18).**
+  - Reworked the app shell toward the provided "Paper & Ink" direction: warm paper background, charcoal typography, pill navigation, hairline card borders, and restrained emerald accents.
+  - `/dashboard` now leads with a large runway hero and fuel-gauge bar while retaining the same dashboard data and period controls.
+  - Primary desktop pages (`/`, `/transactions`, `/dashboard`, `/accounts`, `/categories`, `/recurring`, `/exports`, `/settings`, edit transaction) now use wider desktop layouts with side-by-side form/list panes where appropriate.
+  - Shared primitives (`Card`, `Button`, `Input`, `Select`, `Label`) and dense list/table surfaces were restyled without changing schemas, actions, analytics, exports, or database behavior.
+  - Follow-up polish added richer paper background depth, grouped navigation, runway safety labels/colors, category breakdown bars, transaction row hover states, and framed filter/export workspaces.
+  - Browser tab favicon now uses the same charcoal/emerald Burnrate mark as the app navigation.
+  - Verification: `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npx vitest run` (87 passing), and production route smoke checks for all primary routes pass. Browser plugin DOM inspection succeeded; screenshot capture timed out in the in-app browser.
 - [x] **F006 - Recurring rules (Session 17).**
   - `/recurring` route with rule create/edit/pause/resume UI, active/paused lists, NavBar link, and Dexie sync support.
   - `RecurringRuleSchema` in `core/domain/recurringRule.ts` is the Zod source of truth for rule rows, DTOs, and export shapes.
@@ -126,7 +155,7 @@ _(none)_
 
 ## Next Recommended Step
 
-**Deploy to Vercel.** All pre-deploy features are implemented and the build is clean. The app is production-ready.
+**Final browser visual review, then deploy to Vercel.** All pre-deploy features are implemented and the build is clean. The app is production-ready after the user signs off on the new desktop look.
 
 Recommended deploy sequence:
 
@@ -146,20 +175,24 @@ See `docs/deployment/VERCEL.md` for detailed deploy steps.
 - **Export pipeline fetches ALL transactions** to compute runway against full history. Move to a SQL aggregate if `BUDGETS.md` thresholds tighten.
 - **Dexie `useTransactions` hook filters in JS** after full table fetch — fine for personal-scale data but not indexed. Phase 2: add Dexie compound indexes for date range.
 - **Theme system preference live-update missing** — if the user changes their OS theme preference while the app is open with `theme=system`, the UI won't update until next navigation. Phase 2: add `matchMedia` listener in `ThemeSync`.
+- **Projection chart fetches ALL transactions** alongside the dashboard pipeline (separate `loadProjection` call rather than one shared fetch). Acceptable at MVP scale; consolidate when the SQL-aggregate balance migration lands.
+- **Native date picker popup is still browser chrome** — `color-scheme: dark` makes it readable but the typography and rounding don't match Paper & Ink. A custom popup needs `react-day-picker` (~7kb dep) + Popover + Calendar primitives. Not blocking; flagged as polish.
+- **Projection baseline ignores trend direction** — uses a flat 30-day average for the baseline net. If burn is accelerating or income is dropping, the curve underestimates the slope. Worth revisiting if it bites in practice.
+- **Bundle figures below are pre-Session 19.** Run `npm run build` again before deploy to refresh.
 
 ## Bundle (current)
 
-From `npm run build` on 2026-05-23 (post F006 recurring rules):
+From `npm run build` on 2026-05-23 (post desktop redesign polish):
 
 ```
-/                          465 B   - 178 kB First Load JS
-/accounts                  5.3 kB  - 144 kB First Load JS
-/categories                8.18 kB - 147 kB First Load JS
-/dashboard                 3 kB    - 119 kB First Load JS
-/exports                   4.72 kB - 134 kB First Load JS
-/recurring                 6.07 kB - 176 kB First Load JS
-/settings                  3 kB    - 132 kB First Load JS
-/transactions              4.39 kB - 164 kB First Load JS
-/transactions/[id]/edit    396 B   - 178 kB First Load JS
+/                          3.13 kB - 191 kB First Load JS
+/accounts                  5.76 kB - 145 kB First Load JS
+/categories                8.17 kB - 148 kB First Load JS
+/dashboard                 3.57 kB - 120 kB First Load JS
+/exports                   5.38 kB - 135 kB First Load JS
+/recurring                 6.53 kB - 177 kB First Load JS
+/settings                  3.95 kB - 134 kB First Load JS
+/transactions              4.98 kB - 177 kB First Load JS
+/transactions/[id]/edit    3.02 kB - 179 kB First Load JS
 /api/health                122 B   - 105 kB
 ```

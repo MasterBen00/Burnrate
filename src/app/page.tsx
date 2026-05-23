@@ -21,40 +21,46 @@ export default async function HomePage() {
   ]);
 
   return (
-    <main className="container mx-auto max-w-2xl px-6 py-10">
+    <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
 
-      <header className="mb-8 space-y-1">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME} · v0.1.0</p>
-        <h1 className="font-display text-foreground">Quick add</h1>
-        <p className="text-sm text-muted-foreground">Log an expense, income, or transfer. Dashboard lands next.</p>
+      <header className="mb-6 space-y-1 md:mb-8">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          {APP_NAME} | v0.1.0
+        </p>
+        <h1 className="text-2xl font-semibold text-foreground md:text-3xl">Quick add</h1>
+        <p className="hidden text-sm text-muted-foreground md:block">
+          Log an expense, income, or transfer without leaving the ledger.
+        </p>
       </header>
 
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle>New transaction</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <QuickAddForm
-            accounts={accounts}
-            categories={categories.map((c) => ({ id: c.id, name: c.name, depth: c.depth }))}
-            defaultAccountId={firstAccountId}
-            defaultCategoryId={firstCategoryId}
-            initialDate={todayIso}
-            recurringRules={recurringRules}
-          />
-        </CardContent>
-      </Card>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(420px,1fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle>New transaction</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <QuickAddForm
+              accounts={accounts}
+              categories={categories.map((c) => ({ id: c.id, name: c.name, depth: c.depth }))}
+              defaultAccountId={firstAccountId}
+              defaultCategoryId={firstCategoryId}
+              initialDate={todayIso}
+              recurringRules={recurringRules}
+            />
+          </CardContent>
+        </Card>
 
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-medium">Recent</h2>
-          <p className="text-xs text-muted-foreground">Last 20</p>
-        </div>
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
-          <RecentTransactions />
-        </Suspense>
-      </section>
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-base font-semibold">Recent</h2>
+            <p className="text-xs text-muted-foreground">Last 20</p>
+          </div>
+          <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
+            <RecentTransactions />
+          </Suspense>
+        </section>
+      </div>
     </main>
   );
 }

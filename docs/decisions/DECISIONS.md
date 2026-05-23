@@ -30,3 +30,4 @@ Every ADR follows this shape:
 | 0005 | No in-app AI; exports only | Accepted |
 | 0006 | `@ducanh2912/next-pwa` for PWA on Next.js 15 | Accepted |
 | 0007 | React PDF for PDF export rendering | Accepted |
+| 0008 | Forward balance projection model (baseline net + recurring fire offset) | Accepted |

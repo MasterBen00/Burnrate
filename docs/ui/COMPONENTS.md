@@ -25,6 +25,15 @@ Populated as components land. Each component documents: where it lives, what it 
 
 These are documented in shadcn's own docs; we only document them here if we modify the default.
 
+### `Button`, `Card`, `Input`, `Select`, `Label`
+
+- **Path:** `src/components/ui/*.tsx`
+- **Kind:** shared primitives
+- **Purpose:** Paper & Ink-styled primitives for the desktop redesign.
+- **Props:** Existing shadcn-compatible props.
+- **Used by:** All primary app screens.
+- **Notes:** Buttons are pill-shaped by default, cards carry a hairline border, and form controls use warm elevated paper surfaces. Labels are compact uppercase metadata.
+
 ## Project components
 
 ### `AccountCard`
@@ -62,6 +71,15 @@ These are documented in shadcn's own docs; we only document them here if we modi
 - **Props:** `CashflowChartIsland` accepts `{ points: CashflowPoint[]; currency: string }`; `CategoryDonutIsland` accepts `{ items: DashboardData['categoryBreakdown']; currency: string }`.
 - **Used by:** `/dashboard`.
 - **Notes:** Keeps chart rendering client-only with small loading placeholders.
+
+### `MetricsCards`
+
+- **Path:** `src/features/dashboard/components/server/MetricsCards.tsx`
+- **Kind:** server
+- **Purpose:** Renders the dashboard's headline runway hero plus compact secondary metric cards.
+- **Props:** `{ metrics: DashboardMetrics; currency: string }`.
+- **Used by:** `/dashboard`.
+- **Notes:** Runway days are a presentation-only conversion from `metrics.runwayMonths`; the underlying analytics output is unchanged. Visual tone changes at <30 days, <90 days, and stable-buffer ranges.
 
 ### `DevServiceWorkerCleanup`
 

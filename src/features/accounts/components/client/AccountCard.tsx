@@ -80,7 +80,7 @@ export function AccountCard({ account }: { account: AccountWithBalance }) {
   };
 
   return (
-    <li className={`rounded-lg border border-border bg-card p-4 ${archived ? 'opacity-60' : ''}`}>
+    <li className={`rounded-lg border border-border bg-card p-4 shadow-card ${archived ? 'opacity-60' : ''}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-2">
@@ -90,11 +90,11 @@ export function AccountCard({ account }: { account: AccountWithBalance }) {
             </span>
             {archived && <span className="text-xs text-muted-foreground">Archived</span>}
           </div>
-          <p className="text-xs text-muted-foreground">{account.currency}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{account.currency}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          <p className="mr-1 font-mono tabular-nums">{formatMoneyDisplay(account.balance, account.currency)}</p>
+          <p className="numeric mr-1 font-semibold">{formatMoneyDisplay(account.balance, account.currency)}</p>
           <Button
             type="button"
             variant="ghost"
@@ -120,7 +120,7 @@ export function AccountCard({ account }: { account: AccountWithBalance }) {
       </div>
 
       {isEditing && (
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 rounded-md border border-border bg-muted/30 p-3">
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 rounded-md border border-border bg-bg-elev-1 p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem]">
             <div className="space-y-1.5">
               <Label htmlFor={nameId}>Name</Label>

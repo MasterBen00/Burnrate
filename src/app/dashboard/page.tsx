@@ -8,8 +8,10 @@ import { TopTransactionsList } from '@/features/dashboard/components/server/TopT
 import {
   CashflowChartIsland,
   CategoryDonutIsland,
+  ProjectionChartIsland,
 } from '@/features/dashboard/components/client/DashboardCharts';
-import { loadDashboard } from '@/features/dashboard/queries';
+import { loadDashboard, loadProjection } from '@/features/dashboard/queries';
+import { nowIso } from '@/core/lib/dates';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategories } from '@/features/categories/queries';
 import { resolvePeriod, type PeriodPreset } from '@/core/lib/periods';
@@ -45,37 +47,69 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
   const preset = parsePreset(sp.range);
   const custom = parseCustom(sp.from, sp.to);
-  const range = resolvePeriod(preset, custom);
+  // When the user clicks "Custom" the URL becomes ?range=custom before they pick
+  // dates. Keep the UI on Custom (so date inputs render) but compute data with the
+  // default range until both dates exist.
+  const effectivePreset = preset === 'custom' && !custom ? DEFAULT_PERIOD : preset;
+  const range = resolvePeriod(effectivePreset, custom);
 
-  const [data, accountsLite, allCategories] = await Promise.all([
+  const todayIso = nowIso();
+  const [data, accountsLite, allCategories, projection] = await Promise.all([
     loadDashboard(range),
     listAccountsForSelector(),
     listCategories(true),
+    loadProjection(todayIso, 90),
   ]);
 
   const accountNames = new Map(accountsLite.map((a) => [a.id, a.name] as const));
   const categoryNames = new Map(allCategories.map((c) => [c.id, c.name] as const));
+  const categoryColors = new Map(allCategories.map((c) => [c.id, c.color] as const));
   const currency = accountsLite[0]?.currency ?? DEFAULT_CURRENCY;
 
   return (
-    <main className="container mx-auto max-w-3xl px-6 py-10">
+    <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
 
-      <header className="mb-6 space-y-1">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME}</p>
-        <h1 className="font-display text-foreground">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Burn, runway, where the money is going.</p>
+      <header className="mb-8 flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+        <div className="space-y-1">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{APP_NAME}</p>
+          <h1 className="text-3xl font-semibold text-foreground">Dashboard</h1>
+          <p className="text-sm text-muted-foreground">Burn, runway, where the money is going.</p>
+        </div>
+        <PeriodSelector active={preset} customFrom={sp.from} customTo={sp.to} />
       </header>
 
-      <section className="mb-6">
-        <PeriodSelector active={preset} customFrom={sp.from} customTo={sp.to} />
+      <section className="mb-8">
+        <MetricsCards metrics={data.metrics} currency={currency} cashflow={data.cashflow.points} />
       </section>
 
       <section className="mb-6">
-        <MetricsCards metrics={data.metrics} currency={currency} />
+        <Card>
+          <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <CardTitle>Balance projection · next 90 days</CardTitle>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Observed daily flow + scheduled recurring rules.
+                {projection.zeroCrossDate
+                  ? ` Hits zero on ${projection.zeroCrossDate}.`
+                  : ' Holds above zero across the window.'}
+              </p>
+            </div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Forecast
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ProjectionChartIsland
+              points={projection.points}
+              zeroCrossDate={projection.zeroCrossDate}
+              currency={currency}
+            />
+          </CardContent>
+        </Card>
       </section>
 
-      <section className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <section className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
         <Card>
           <CardHeader>
             <CardTitle>Cashflow ({data.cashflow.unit})</CardTitle>
@@ -94,11 +128,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
         </Card>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <CategoryBreakdownList items={data.categoryBreakdown} currency={currency} />
         <TopTransactionsList
           items={data.topTransactions}
           categoryNames={categoryNames}
+          categoryColors={categoryColors}
           accountNames={accountNames}
         />
       </section>

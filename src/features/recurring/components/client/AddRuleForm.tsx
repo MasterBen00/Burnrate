@@ -121,7 +121,7 @@ export function AddRuleForm({ accounts, categories }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="accountId">Account</Label>
           <Select id="accountId" {...register('accountId', { required: true })}>
@@ -131,7 +131,10 @@ export function AddRuleForm({ accounts, categories }: Props) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="categoryId">Category (optional)</Label>
+          <Label htmlFor="categoryId" className="flex items-center gap-1.5">
+            <span>Category</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <Select id="categoryId" {...register('categoryId')}>
             <option value="">— none —</option>
             {categories.map((c) => (
@@ -180,13 +183,16 @@ export function AddRuleForm({ accounts, categories }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="startDate">Starts</Label>
           <Input id="startDate" type="date" {...register('startDate', { required: true })} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="endDate">Ends (optional)</Label>
+          <Label htmlFor="endDate" className="flex items-center gap-1.5">
+            <span>Ends</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <Input id="endDate" type="date" {...register('endDate')} />
         </div>
       </div>

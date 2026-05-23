@@ -249,6 +249,82 @@ The summary is a compact shareable card: header, TL;DR, four key metrics, top fi
 
 ---
 
+## Weekly digest (markdown)
+
+Format id: `weekly-digest`
+
+MIME type: `text/markdown`
+
+Sibling of the canonical Markdown format, not a chunk or collapse of it. Designed for the **paste-into-any-AI weekly review** loop: users open `/exports`, pick "Weekly digest (markdown)", get a compact week-over-week summary plus a ready-to-paste coaching prompt.
+
+When picked in the UI, the period selector auto-snaps to "This week" and the model-target / intent toggles hide (the digest is preset for any general-purpose chat model). The pure formatter, however, accepts any range — the same digest shape works for arbitrary windows, the UI just defaults to a week.
+
+### Section order (fixed)
+
+```markdown
+# Burnrate weekly digest · {range_label}
+> Currency: BDT · Transactions: {N}
+
+## TL;DR
+- Total spend: BDT 17,219 (+22% vs prior week).
+- Daily burn average: BDT 574 (+8% vs prior week).
+- Income recorded: BDT 50.
+
+## Runway
+- Current: 12 days
+- Prior week: 18 days
+- Change: -6 days
+
+## Spend by category (top 5)
+| Category | This week | Share | Δ vs prior |
+|---|---:|---:|---:|
+| Groceries | BDT 6,200 | 36% | +12% |
+| ...
+
+## Notable transactions
+| Date | Amount | Category | Note |
+|---|---:|---|---|
+| 2026-05-23 | BDT 4,200 | Dining Out | Iftar |
+
+## Recurring activity this week
+- **Rent** · monthly · 1 fire(s) · BDT 28,000
+- ...
+
+## Daily net flow
+```
+▁▂▂▃▄▅▆▇  (sparkline, min/max footer)
+```
+
+## Ask your AI
+> Paste this digest plus the prompt below into Claude, GPT, or your model of choice.
+```
+Here is my weekly Burnrate digest (currency: BDT).
+My total spend was BDT 17,219 and daily burn averaged BDT 574.
+Tell me:
+1) Where did I overspend vs prior week and is it sustainable for my runway?
+2) Three concrete cuts I could make next week without lifestyle pain.
+3) One question I should ask myself before next Friday.
+```
+```
+
+### Rules
+
+- **No model-target collapse logic.** The digest is short by construction (no raw-transactions section, no full category list). It always fits comfortably in any model's soft budget. `collapsedSections: []`.
+- **No prompt intent.** Unlike the canonical Markdown format, the digest does not vary by intent. It ships one prompt block always — explicit, scoped to the data the user just pasted.
+- **Same `sourceHash` + `schemaVersion`** as the canonical Markdown for the same range — they read the same `AnalysisBundle`. A user generating both for the same week gets matching hashes (cache-friendly).
+- **"Notable transactions"** flags any transaction in the period's top-5 list whose amount is ≥1.5× the period average of those 5, or the single max. Cheap and explainable; not real anomaly detection.
+- **"Daily net flow"** reuses the same `core/ai/sparkline.ts` helper used by the canonical Markdown export's section 6.
+- **Δ vs prior week** uses `bundle.prior` from the analysis bundle (already same-length prior period). Returns `'new'` for categories that didn't exist last week, `'—'` when no prior is available.
+
+### What it does not contain
+
+- No accounts snapshot table — runway delta is enough.
+- No raw transactions — the user has the app for that.
+- No collapsed-section markers.
+- No "Behavioral Signals" or "Anomalies" Phase 2/3 placeholders — those belong in the canonical Markdown format.
+
+---
+
 ## Token budgets (per target model)
 
 Defined in `core/config/limits.ts`:

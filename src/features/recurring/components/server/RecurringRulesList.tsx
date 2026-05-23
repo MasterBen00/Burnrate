@@ -1,3 +1,4 @@
+import { Repeat } from 'lucide-react';
 import { RuleCard } from '@/features/recurring/components/client/RuleCard';
 import { listRecurringRules } from '@/features/recurring/queries';
 import { listAccountsForSelector } from '@/features/accounts/queries';
@@ -15,10 +16,17 @@ export async function RecurringRulesList() {
 
   if (rules.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center">
-        <p className="text-sm text-muted-foreground">
-          No recurring rules yet. They power section 7 of your AI export.
-        </p>
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-bg-elev-1 px-6 py-12 text-center">
+        <span className="grid h-12 w-12 place-items-center rounded-full border border-border bg-bg-elev-2 text-muted-foreground">
+          <Repeat className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-foreground">No recurring rules yet</p>
+          <p className="mx-auto max-w-sm text-xs text-muted-foreground">
+            Declare rent, salary, or subscriptions on the left. Each rule auto-populates Section 7 of
+            your AI export with expected vs actual variance.
+          </p>
+        </div>
       </div>
     );
   }
@@ -29,7 +37,7 @@ export async function RecurringRulesList() {
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">Active rules</h2>
+        <h2 className="text-base font-semibold">Active rules</h2>
         {active.length === 0 ? (
           <p className="text-sm text-muted-foreground">No active rules.</p>
         ) : (

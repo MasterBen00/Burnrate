@@ -47,7 +47,7 @@ export function TransactionFilters({ accounts, categories, current }: Props) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 rounded-md border border-border p-3">
+    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-4 shadow-card">
       <div className="space-y-1">
         <Label>From</Label>
         <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-36" />

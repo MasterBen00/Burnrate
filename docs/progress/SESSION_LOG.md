@@ -8,8 +8,12 @@ YYYY-MM-DD - <task> - <one-sentence outcome>
 
 ---
 
+- 2026-05-24 - Session 19 polish + projection + weekly digest - Sparklines on KPI cards, top-tx magnitude bars, first-run welcome, settings/accounts polish, Quick Add success microinteraction, savings-rate overflow guard, dashboard custom-range crash fix, native date input dark mode, weekly-digest export format, forward balance projection analyzer + chart + 10 tests.
 - 2026-05-23 - Next.js learning guide - Expanded the from-scratch guide into a comprehensive 60-section Next.js learning path with a React bridge, feature walkthrough, and professional decision trees.
 - 2026-05-23 - F006 recurring rules - Completed rule management, transaction linking, recurring export section 7, JSON recurring output, and recurringRatio with full verification passing.
+- 2026-05-23 - Desktop visual redesign - Applied the provided Paper & Ink desktop direction across the app shell, dashboard runway hero, forms, cards, lists, and tables with full verification passing.
+- 2026-05-23 - Desktop visual polish - Added grouped navigation, richer paper depth, runway safety states, category bars, and framed filter/export workspaces with verification still passing.
+- 2026-05-23 - Favicon polish - Added a browser-tab SVG favicon matching the new Burnrate navigation mark.
 - 2026-05-23 - Dev service-worker cleanup - Added a development-only head script to unregister stale localhost PWA workers and clear Workbox caches before hydration.
 - 2026-05-23 - Refresh runtime fix - App providers now receive server actions from the server layout instead of importing them directly inside client components.
 - 2026-05-23 - Pre-deploy polish - Settings default account now drives Quick Add, categories have a curated Lucide icon picker, and dashboard charts are dynamically split.

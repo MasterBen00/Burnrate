@@ -16,33 +16,34 @@ export default async function RecurringPage() {
   ]);
 
   const accountOpts = accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }));
-  // listCategoriesForSelector returns FlatCategory[] which already has .depth (0 | 1).
   const categoryOpts = categories.map((c) => ({ id: c.id, name: c.name, depth: c.depth }));
 
   return (
-    <main className="container mx-auto max-w-2xl px-6 py-10">
+    <main className="container mx-auto max-w-5xl px-6 py-6 lg:py-8">
       <NavBar />
 
       <header className="mb-8 space-y-1">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME}</p>
-        <h1 className="font-display text-foreground">Recurring</h1>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{APP_NAME}</p>
+        <h1 className="text-3xl font-semibold text-foreground">Recurring</h1>
         <p className="text-sm text-muted-foreground">
           Declare rent, salary, subscriptions. Linked transactions feed section 7 of the AI export.
         </p>
       </header>
 
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle>Add new rule</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AddRuleForm accounts={accountOpts} categories={categoryOpts} />
-        </CardContent>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle>Add new rule</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AddRuleForm accounts={accountOpts} categories={categoryOpts} />
+          </CardContent>
+        </Card>
 
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
-        <RecurringRulesList />
-      </Suspense>
+        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
+          <RecurringRulesList />
+        </Suspense>
+      </div>
     </main>
   );
 }
