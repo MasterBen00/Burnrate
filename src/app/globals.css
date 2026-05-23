@@ -5,21 +5,21 @@
 @layer base {
   /* Light theme — default */
   :root {
-    --bg-base: 0 0% 99%;
-    --bg-elev-1: 0 0% 100%;
-    --bg-elev-2: 220 14% 96%;
-    --bg-elev-3: 0 0% 100%;
+    --bg-base: 42 36% 95%;
+    --bg-elev-1: 42 36% 97%;
+    --bg-elev-2: 42 24% 91%;
+    --bg-elev-3: 42 30% 99%;
 
-    --fg: 220 14% 12%;
-    --fg-muted: 220 9% 42%;
-    --fg-subtle: 220 8% 58%;
+    --fg: 60 5% 11%;
+    --fg-muted: 42 4% 41%;
+    --fg-subtle: 42 6% 58%;
 
-    --border: 220 14% 90%;
+    --border: 40 17% 80%;
     --ring: 160 84% 39%;
 
     --accent: 160 84% 39%;
     --accent-fg: 0 0% 100%;
-    --accent-soft: 160 70% 94%;
+    --accent-soft: 151 55% 91%;
 
     --positive: 160 84% 39%;
     --negative: 0 72% 51%;
@@ -27,14 +27,14 @@
     --danger: 0 72% 51%;
 
     --chart-1: 160 84% 39%;
-    --chart-2: 217 91% 55%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 280 65% 55%;
-    --chart-5: 220 14% 50%;
+    --chart-2: 212 72% 52%;
+    --chart-3: 42 88% 50%;
+    --chart-4: 291 54% 57%;
+    --chart-5: 12 69% 55%;
 
-    --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.12);
-    --shadow-popover: 0 16px 48px -12px rgba(16, 24, 40, 0.18);
-    --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    --shadow-card: 0 1px 0 rgba(28, 29, 26, 0.04);
+    --shadow-popover: 0 18px 48px -24px rgba(28, 29, 26, 0.28);
+    --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.52);
 
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
@@ -42,21 +42,21 @@
 
   /* Dark theme — primary designed surface */
   .dark {
-    --bg-base: 230 14% 6%;
-    --bg-elev-1: 228 13% 10%;
-    --bg-elev-2: 226 12% 14%;
-    --bg-elev-3: 224 11% 18%;
+    --bg-base: 50 10% 8%;
+    --bg-elev-1: 48 9% 11%;
+    --bg-elev-2: 48 8% 15%;
+    --bg-elev-3: 48 8% 18%;
 
-    --fg: 220 14% 96%;
-    --fg-muted: 220 9% 62%;
-    --fg-subtle: 220 8% 48%;
+    --fg: 42 30% 94%;
+    --fg-muted: 42 10% 64%;
+    --fg-subtle: 42 8% 48%;
 
-    --border: 220 14% 18%;
+    --border: 44 8% 24%;
     --ring: 160 70% 50%;
 
     --accent: 160 70% 45%;
     --accent-fg: 220 14% 8%;
-    --accent-soft: 160 50% 18%;
+    --accent-soft: 160 38% 18%;
 
     --positive: 160 70% 55%;
     --negative: 350 80% 65%;
@@ -69,7 +69,7 @@
     --chart-4: 280 65% 65%;
     --chart-5: 220 14% 60%;
 
-    --shadow-card: 0 4px 24px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03);
     --shadow-popover: 0 16px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05);
     --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
@@ -80,7 +80,10 @@
 
   body {
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-    background: hsl(var(--bg-base));
+    background:
+      linear-gradient(rgba(28, 29, 26, 0.025) 1px, transparent 1px),
+      hsl(var(--bg-base));
+    background-size: 100% 32px;
     color: hsl(var(--fg));
   }
 
@@ -93,6 +96,16 @@
   .numeric {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: 0;
+  }
+
+  .display {
+    letter-spacing: 0;
   }
 }

@@ -38,7 +38,7 @@ export function DeleteTransactionButton({ id }: { id: string }) {
           variant="ghost"
           size="icon"
           aria-label="Delete transaction"
-          className="text-muted-foreground hover:text-danger"
+          className="h-8 w-8 text-muted-foreground hover:text-danger"
         >
           <Trash2 className="h-4 w-4" />
         </Button>

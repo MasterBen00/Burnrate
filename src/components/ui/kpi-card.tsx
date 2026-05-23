@@ -29,9 +29,9 @@ export function KpiCard({
 }: KpiCardProps) {
   const value =
     valueText !== undefined ? (
-      <span className="numeric text-[28px] font-semibold leading-tight tracking-tight">{valueText}</span>
+      <span className="numeric text-[28px] font-semibold leading-tight tracking-normal">{valueText}</span>
     ) : minor !== undefined && currency ? (
-      <Money minor={minor} currency={currency} className="text-[28px] font-semibold leading-tight tracking-tight" />
+      <Money minor={minor} currency={currency} className="text-[28px] font-semibold leading-tight tracking-normal" />
     ) : null;
 
   const deltaTone: 'positive' | 'negative' | 'neutral' =

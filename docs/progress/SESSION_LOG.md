@@ -10,6 +10,7 @@ YYYY-MM-DD - <task> - <one-sentence outcome>
 
 - 2026-05-23 - Next.js learning guide - Expanded the from-scratch guide into a comprehensive 60-section Next.js learning path with a React bridge, feature walkthrough, and professional decision trees.
 - 2026-05-23 - F006 recurring rules - Completed rule management, transaction linking, recurring export section 7, JSON recurring output, and recurringRatio with full verification passing.
+- 2026-05-23 - Desktop visual redesign - Applied the provided Paper & Ink desktop direction across the app shell, dashboard runway hero, forms, cards, lists, and tables with full verification passing.
 - 2026-05-23 - Dev service-worker cleanup - Added a development-only head script to unregister stale localhost PWA workers and clear Workbox caches before hydration.
 - 2026-05-23 - Refresh runtime fix - App providers now receive server actions from the server layout instead of importing them directly inside client components.
 - 2026-05-23 - Pre-deploy polish - Settings default account now drives Quick Add, categories have a curated Lucide icon picker, and dashboard charts are dynamically split.

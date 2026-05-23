@@ -15,7 +15,7 @@ export async function RecurringRulesList() {
 
   if (rules.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center">
+      <div className="rounded-lg border border-dashed border-border bg-bg-elev-1 p-8 text-center">
         <p className="text-sm text-muted-foreground">
           No recurring rules yet. They power section 7 of your AI export.
         </p>
@@ -29,7 +29,7 @@ export async function RecurringRulesList() {
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">Active rules</h2>
+        <h2 className="text-base font-semibold">Active rules</h2>
         {active.length === 0 ? (
           <p className="text-sm text-muted-foreground">No active rules.</p>
         ) : (

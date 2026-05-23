@@ -58,24 +58,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const currency = accountsLite[0]?.currency ?? DEFAULT_CURRENCY;
 
   return (
-    <main className="container mx-auto max-w-3xl px-6 py-10">
+    <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
 
-      <header className="mb-6 space-y-1">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">{APP_NAME}</p>
-        <h1 className="font-display text-foreground">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Burn, runway, where the money is going.</p>
+      <header className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="space-y-1">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{APP_NAME}</p>
+          <h1 className="text-3xl font-semibold text-foreground">Dashboard</h1>
+          <p className="text-sm text-muted-foreground">Burn, runway, where the money is going.</p>
+        </div>
+        <PeriodSelector active={preset} customFrom={sp.from} customTo={sp.to} />
       </header>
 
-      <section className="mb-6">
-        <PeriodSelector active={preset} customFrom={sp.from} customTo={sp.to} />
-      </section>
-
-      <section className="mb-6">
+      <section className="mb-8">
         <MetricsCards metrics={data.metrics} currency={currency} />
       </section>
 
-      <section className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <section className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
         <Card>
           <CardHeader>
             <CardTitle>Cashflow ({data.cashflow.unit})</CardTitle>
@@ -94,7 +93,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
         </Card>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <CategoryBreakdownList items={data.categoryBreakdown} currency={currency} />
         <TopTransactionsList
           items={data.topTransactions}

@@ -6,7 +6,7 @@ export async function AccountsList({ includeArchived = false }: { includeArchive
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center">
+      <div className="rounded-lg border border-dashed border-border bg-bg-elev-1 p-8 text-center">
         <p className="text-sm text-muted-foreground">No accounts yet. Add one above.</p>
       </div>
     );

@@ -1,25 +1,27 @@
 # Design System
 
-Tokens, type, spacing. Tailored to feel like Linear meets a modern fintech dashboard.
+Tokens, type, spacing. Tailored to feel like a quiet paper-and-ink fintech dashboard.
 
 ---
 
 ## Aesthetic
 
+- **Paper & ink.** Warm off-white surfaces, charcoal type, hairline borders, and emerald as the primary financial accent.
 - **Calm.** Generous whitespace, low chroma, restrained colors.
 - **Confident typography.** Type does the work; ornament does not.
-- **Mobile-first.** Every screen designed for one-thumb operation first.
-- **Information-dense, never noisy.** Charts and tables that respect the user's attention.
+- **Desktop-first for the app shell.** Current redesign prioritizes the web layout; mobile remains functional but is not the design source.
+- **Information-dense, never noisy.** Charts, tables, and forms are compact enough for repeated daily use.
+- **Runway as the marquee.** Dashboard hero treatment centers a large runway number and a simple emerald fuel gauge.
 
 ## Color tokens (light + dark)
 
 ```
---bg-base       light: hsl(0 0% 99%)        dark: hsl(220 14% 8%)
---bg-elev-1     light: hsl(220 14% 96%)     dark: hsl(220 14% 11%)
---bg-elev-2     light: hsl(220 14% 92%)     dark: hsl(220 14% 14%)
---fg            light: hsl(220 14% 12%)     dark: hsl(220 14% 96%)
---fg-muted      light: hsl(220 10% 40%)     dark: hsl(220 10% 65%)
---border        light: hsl(220 14% 88%)     dark: hsl(220 14% 18%)
+--bg-base       light: hsl(42 36% 95%)      dark: hsl(50 10% 8%)
+--bg-elev-1     light: hsl(42 36% 97%)      dark: hsl(48 9% 11%)
+--bg-elev-2     light: hsl(42 24% 91%)      dark: hsl(48 8% 15%)
+--fg            light: hsl(60 5% 11%)       dark: hsl(42 30% 94%)
+--fg-muted      light: hsl(42 4% 41%)       dark: hsl(42 10% 64%)
+--border        light: hsl(40 17% 80%)      dark: hsl(44 8% 24%)
 
 --accent        emerald-500 — primary action, "saved" states
 --warning       amber-500   — anomalies, attention needed
@@ -34,8 +36,8 @@ Color is loaded via CSS variables in `globals.css` so dark mode is a single clas
 
 ## Typography
 
-- **Sans:** Inter (or Geist Sans). Variable font.
-- **Mono:** Geist Mono. Used for numbers in tables and exports.
+- **Sans:** Inter. Variable font.
+- **Mono:** JetBrains Mono. Used for numbers in tables, dashboard metrics, and exports.
 - Scale (rem):
 
 | Token | Size | Use |
@@ -46,17 +48,18 @@ Color is loaded via CSS variables in `globals.css` so dark mode is a single clas
 | `text-lg` | 1.125 | section headings |
 | `text-xl` | 1.25 | card titles |
 | `text-2xl` | 1.5 | screen titles |
-| `text-display` | 2.25 | dashboard hero numbers |
+| `text-display` | responsive clamp | dashboard runway hero only |
 
-Numbers in tables and charts use **tabular-nums** (`font-variant-numeric: tabular-nums`).
+Numbers in tables and charts use **tabular-nums** (`font-variant-numeric: tabular-nums`). Do not use negative letter spacing.
 
 ## Spacing
 
 Multiples of 4px. Tailwind defaults are fine. Standard rhythm:
 
-- Card padding: `p-4` mobile, `p-6` desktop.
+- Card padding: `p-5` for ordinary cards, `p-8` for the dashboard runway hero.
 - Section spacing: `gap-6` between cards.
 - Touch targets: minimum 44px height for any tappable element on mobile.
+- Desktop pages use a wider `max-w-5xl` / `max-w-6xl` shell where the workflow benefits from side-by-side form and list panes.
 
 ## Components (shadcn + our extensions)
 

@@ -27,7 +27,7 @@ export function ExportPreview({ artifact }: { artifact: ExportArtifact | null })
 
   if (!artifact) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center">
+      <div className="rounded-lg border border-dashed border-border bg-bg-elev-1 p-8 text-center">
         <p className="text-sm text-muted-foreground">Generate an export to see the preview here.</p>
       </div>
     );
@@ -66,7 +66,7 @@ export function ExportPreview({ artifact }: { artifact: ExportArtifact | null })
         <p className="text-xs text-muted-foreground">
           schema {artifact.schemaVersion} - source {artifact.sourceHash}
         </p>
-        <div className="space-y-4 rounded-lg border border-border bg-muted p-8 text-center">
+        <div className="space-y-4 rounded-lg border border-border bg-bg-elev-1 p-8 text-center">
           <div>
             <p className="text-sm font-medium">PDF generated - {approxKb} KB</p>
             <p className="mt-1 text-xs text-muted-foreground">{filename}</p>
@@ -98,7 +98,7 @@ export function ExportPreview({ artifact }: { artifact: ExportArtifact | null })
           </Button>
         </div>
       </div>
-      <pre className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-muted p-4 text-xs leading-relaxed">
+      <pre className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-bg-elev-1 p-4 text-xs leading-relaxed">
         <code>{artifact.content}</code>
       </pre>
     </div>

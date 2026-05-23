@@ -274,7 +274,7 @@ export function QuickAddForm({
         {(['expense', 'income', 'transfer'] as const).map((k) => (
           <label
             key={k}
-            className="flex-1 cursor-pointer rounded-md border border-border px-3 py-2 text-center text-sm capitalize has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-foreground"
+            className="flex-1 cursor-pointer rounded-full border border-border px-3 py-2 text-center text-sm capitalize transition-colors has-[:checked]:border-foreground has-[:checked]:bg-foreground has-[:checked]:text-background"
           >
             <input type="radio" value={k} className="sr-only" {...register('kind')} />
             {k}

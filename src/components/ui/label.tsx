@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/core/lib/cn';
 
 const labelVariants = cva(
-  'text-sm font-medium leading-none text-fg-muted peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
+  'text-xs font-medium uppercase leading-none tracking-[0.1em] text-fg-muted peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
   {
     variants: {
       variant: {

@@ -32,10 +32,11 @@ export default async function EditTransactionPage({ params }: Props) {
   const date = tx.occurredAt.slice(0, 10);
 
   return (
-    <main className="container mx-auto max-w-2xl px-6 py-10">
+    <main className="container mx-auto max-w-4xl px-6 py-6 lg:py-8">
       <NavBar />
       <header className="mb-8 space-y-1">
-        <h1 className="font-display text-foreground">Edit transaction</h1>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Burnrate</p>
+        <h1 className="text-3xl font-semibold text-foreground">Edit transaction</h1>
       </header>
       <Card>
         <CardHeader>

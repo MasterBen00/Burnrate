@@ -28,22 +28,22 @@ type Props = {
 export function TransactionTable({ rows, emptyMessage, showFilters: _showFilters = false }: Props) {
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="rounded-lg border border-dashed border-border bg-bg-elev-1 p-8 text-center text-sm text-muted-foreground">
         {emptyMessage ?? 'No transactions found.'}
       </p>
     );
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
       <table className="w-full text-sm">
         <thead>
-          <tr>
-            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Date</th>
-            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Description</th>
-            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Amount</th>
-            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Account</th>
-            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Actions</th>
+          <tr className="border-b border-border bg-bg-elev-1/60">
+            <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Date</th>
+            <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Description</th>
+            <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Amount</th>
+            <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Account</th>
+            <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -57,27 +57,29 @@ export function TransactionTable({ rows, emptyMessage, showFilters: _showFilters
 
             const description =
               row.kind === 'transfer'
-                ? `Transfer → ${row.toAccountName ?? '?'}`
-                : row.categoryName ?? '—';
+                ? `Transfer to ${row.toAccountName ?? '?'}`
+                : row.categoryName ?? '-';
 
             return (
-              <tr key={row.id} className="border-t border-border">
-                <td className="px-3 py-2 align-top">
+              <tr key={row.id} className="border-b border-border last:border-b-0">
+                <td className="px-4 py-3 align-top text-muted-foreground">
                   {new Date(row.occurredAt).toLocaleDateString('en-GB')}
                 </td>
-                <td className="px-3 py-2 align-top">
+                <td className="px-4 py-3 align-top">
                   <span>{description}</span>
-                  {row.note && (
-                    <span className="text-muted-foreground"> · {row.note}</span>
-                  )}
+                  {row.note && <span className="text-muted-foreground"> / {row.note}</span>}
                 </td>
-                <td className={`px-3 py-2 align-top ${amountColorMap[row.kind] ?? 'text-foreground'}`}>
+                <td className={`numeric px-4 py-3 align-top ${amountColorMap[row.kind] ?? 'text-foreground'}`}>
                   {row.currency} {major.toFixed(2)}
                 </td>
-                <td className="px-3 py-2 align-top">{row.accountName}</td>
-                <td className="px-3 py-2 align-top">
+                <td className="px-4 py-3 align-top">{row.accountName}</td>
+                <td className="px-4 py-3 align-top">
                   <div className="flex items-center gap-2">
-                    <Link href={`/transactions/${row.id}/edit`} aria-label="Edit transaction" className="text-muted-foreground hover:text-foreground">
+                    <Link
+                      href={`/transactions/${row.id}/edit`}
+                      aria-label="Edit transaction"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground"
+                    >
                       <Pencil size={14} />
                     </Link>
                     <DeleteTransactionButton id={row.id} />

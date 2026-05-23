@@ -128,7 +128,7 @@ export function RuleCard({ rule, accounts, categories }: Props) {
         : 'daily';
 
   return (
-    <li className={`rounded-lg border border-border bg-card p-4 ${paused ? 'opacity-60' : ''}`}>
+    <li className={`rounded-lg border border-border bg-card p-4 shadow-card ${paused ? 'opacity-60' : ''}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-2">
@@ -145,7 +145,7 @@ export function RuleCard({ rule, accounts, categories }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          <p className="mr-1 font-mono tabular-nums">{formatMoneyDisplay(rule.amount, currency)}</p>
+          <p className="numeric mr-1 font-semibold">{formatMoneyDisplay(rule.amount, currency)}</p>
           <Button
             type="button"
             variant="ghost"
@@ -167,7 +167,7 @@ export function RuleCard({ rule, accounts, categories }: Props) {
       </div>
 
       {isEditing && (
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-3 rounded-md border border-border bg-muted/30 p-3">
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-3 rounded-md border border-border bg-bg-elev-1 p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={`label-${rule.id}`}>Label</Label>
