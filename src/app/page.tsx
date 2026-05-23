@@ -24,12 +24,12 @@ export default async function HomePage() {
     <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
 
-      <header className="mb-8 space-y-1">
+      <header className="mb-6 space-y-1 md:mb-8">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           {APP_NAME} | v0.1.0
         </p>
-        <h1 className="text-3xl font-semibold text-foreground">Quick add</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-2xl font-semibold text-foreground md:text-3xl">Quick add</h1>
+        <p className="hidden text-sm text-muted-foreground md:block">
           Log an expense, income, or transfer without leaving the ledger.
         </p>
       </header>

@@ -22,7 +22,24 @@ function formatAxisTick(minor: number, currency: string): string {
 
 export function CashflowChart({ points, currency }: Props) {
   if (points.length === 0) {
-    return <p className="px-2 py-6 text-sm text-muted-foreground">No activity in this period.</p>;
+    return (
+      <div className="flex h-64 flex-col items-center justify-center gap-1 text-center">
+        <p className="text-sm text-muted-foreground">No activity in this period.</p>
+        <p className="text-xs text-fg-subtle">Add a transaction or widen the range.</p>
+      </div>
+    );
+  }
+
+  const nonZero = points.filter((p) => p.net !== 0).length;
+  if (points.length < 3 || nonZero < 2) {
+    return (
+      <div className="flex h-64 flex-col items-center justify-center gap-1 text-center">
+        <p className="text-sm text-muted-foreground">Not enough data to chart yet.</p>
+        <p className="text-xs text-fg-subtle">
+          {points.length === 1 ? 'Only one day in this range.' : 'Cashflow trends appear after a few days of activity.'}
+        </p>
+      </div>
+    );
   }
 
   // Plot net flow; positive in chart-1, negative in chart-3.

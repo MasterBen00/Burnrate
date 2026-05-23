@@ -7,9 +7,11 @@ type Props = {
   currency: string;
 };
 
-function pct(v: number | null): string {
-  if (v === null) return '-';
-  return `${Math.round(v * 100)}%`;
+function pct(v: number | null): { value: string; hint?: string } {
+  if (v === null || !Number.isFinite(v)) return { value: '—', hint: 'no data' };
+  const p = Math.round(v * 100);
+  if (p > 999 || p < -999) return { value: '—', hint: 'income too low to compare' };
+  return { value: `${p}%` };
 }
 
 function runwayDays(v: number | null): {
@@ -29,10 +31,12 @@ function runwayDays(v: number | null): {
 
 export function MetricsCards({ metrics, currency }: Props) {
   const runway = runwayDays(metrics.runwayMonths);
+  const savings = pct(metrics.savingsRate);
+  const disc = pct(metrics.discretionaryRatio);
   const secondaryItems: { label: string; value: string; hint?: string }[] = [
     { label: 'Monthly burn', value: formatMoneyDisplay(metrics.monthlyBurn, currency), hint: 'daily x 30' },
-    { label: 'Savings rate', value: pct(metrics.savingsRate), hint: 'income minus spend' },
-    { label: 'Discretionary', value: pct(metrics.discretionaryRatio), hint: 'of qualifying spend' },
+    { label: 'Savings rate', value: savings.value, hint: savings.hint ?? 'income minus spend' },
+    { label: 'Discretionary', value: disc.value, hint: disc.hint ?? 'of qualifying spend' },
     { label: 'Income', value: formatMoneyDisplay(metrics.income, currency), hint: 'in range' },
   ];
 
