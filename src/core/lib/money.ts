@@ -43,11 +43,12 @@ export function toMajorUnits(minor: number, currency: string): number {
  */
 export function formatMoneyDisplay(minor: number, currency: string, locale = 'en-US'): string {
   const major = toMajorUnits(minor, currency);
+  const noDecimals = currency === 'JPY' || currency === 'BDT';
   const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
-    minimumFractionDigits: currency === 'JPY' ? 0 : 2,
-    maximumFractionDigits: currency === 'JPY' ? 0 : 2,
+    minimumFractionDigits: noDecimals ? 0 : 2,
+    maximumFractionDigits: noDecimals ? 0 : 2,
   });
   return formatter.format(major);
 }
