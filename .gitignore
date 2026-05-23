@@ -40,5 +40,8 @@ coverage/
 # TypeScript incremental build cache
 *.tsbuildinfo
 
+# Superpowers brainstorming session files (mockups, state)
+.superpowers/
+
 # Vercel
 .vercel
