@@ -12,11 +12,6 @@ function pct(v: number | null): string {
   return `${Math.round(v * 100)}%`;
 }
 
-function months(v: number | null): string {
-  if (v === null || !Number.isFinite(v)) return 'infinite';
-  return `${v.toFixed(1)} mo`;
-}
-
 function runwayDays(v: number | null): {
   value: string;
   percent: number;
@@ -34,19 +29,26 @@ function runwayDays(v: number | null): {
 
 export function MetricsCards({ metrics, currency }: Props) {
   const runway = runwayDays(metrics.runwayMonths);
-  const items: { label: string; value: string; hint?: string }[] = [
-    { label: 'Daily burn', value: formatMoneyDisplay(metrics.dailyBurn, currency), hint: 'avg / day' },
+  const secondaryItems: { label: string; value: string; hint?: string }[] = [
     { label: 'Monthly burn', value: formatMoneyDisplay(metrics.monthlyBurn, currency), hint: 'daily x 30' },
-    { label: 'Runway', value: months(metrics.runwayMonths), hint: 'liquid / burn' },
-    { label: 'Discretionary', value: pct(metrics.discretionaryRatio), hint: 'of qualifying spend' },
     { label: 'Savings rate', value: pct(metrics.savingsRate), hint: 'income minus spend' },
+    { label: 'Discretionary', value: pct(metrics.discretionaryRatio), hint: 'of qualifying spend' },
     { label: 'Income', value: formatMoneyDisplay(metrics.income, currency), hint: 'in range' },
   ];
+
+  const badgeToneClass: Record<typeof runway.tone, string> = {
+    danger: 'border-danger/30 bg-danger/10 text-danger',
+    warning: 'border-warning/40 bg-warning/10 text-warning',
+    safe: 'border-accent/30 bg-accent/10 text-accent',
+    infinite: 'border-border bg-bg-elev-2 text-muted-foreground',
+  };
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)]">
       <Card className="relative flex min-h-[380px] items-center justify-center overflow-hidden bg-bg-elev-1">
-        <div className="absolute left-5 top-5 rounded-full border border-border bg-bg-elev-2 px-3 py-1 text-xs font-medium text-muted-foreground">
+        <div
+          className={`absolute left-5 top-5 rounded-full border px-3 py-1 text-xs font-medium ${badgeToneClass[runway.tone]}`}
+        >
           {runway.label}
         </div>
         <CardContent className="w-full max-w-xl space-y-8 p-8 text-center">
@@ -78,20 +80,36 @@ export function MetricsCards({ metrics, currency }: Props) {
         </CardContent>
       </Card>
 
-      <div className="grid content-start grid-cols-2 gap-3">
-        {items.map((it) => (
-          <Card key={it.label} className="group px-4 py-3 transition-colors hover:bg-bg-elev-3">
-            <CardContent className="flex min-h-28 flex-col justify-between gap-3 p-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                {it.label}
+      <div className="grid content-start gap-3">
+        <Card className="bg-bg-elev-1 px-5 py-4 transition-colors hover:bg-bg-elev-3">
+          <CardContent className="flex flex-col gap-2 p-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+            <div className="space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                Daily burn
               </p>
-              <div>
-                <p className="numeric text-xl font-semibold text-foreground">{it.value}</p>
-                {it.hint && <p className="mt-1 text-xs text-muted-foreground">{it.hint}</p>}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              <p className="text-xs text-muted-foreground">avg spend / day in range</p>
+            </div>
+            <p className="numeric truncate text-2xl font-semibold leading-none text-foreground sm:text-3xl">
+              {formatMoneyDisplay(metrics.dailyBurn, currency)}
+            </p>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-2 gap-3">
+          {secondaryItems.map((it) => (
+            <Card key={it.label} className="group px-4 py-3 transition-colors hover:bg-bg-elev-3">
+              <CardContent className="flex min-h-24 flex-col justify-between gap-2 p-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  {it.label}
+                </p>
+                <div>
+                  <p className="numeric text-lg font-semibold text-foreground">{it.value}</p>
+                  {it.hint && <p className="mt-0.5 text-[11px] text-muted-foreground">{it.hint}</p>}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
   );

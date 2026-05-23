@@ -237,7 +237,10 @@ export function QuickAddForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {recurringRules.length > 0 && (
         <div className="space-y-1.5">
-          <Label htmlFor="sourceRuleId">Recurring rule (optional)</Label>
+          <Label htmlFor="sourceRuleId" className="flex items-center gap-1.5">
+            <span>Recurring rule</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <div className="flex gap-2">
             <Select
               id="sourceRuleId"
@@ -340,13 +343,16 @@ export function QuickAddForm({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="date">Date</Label>
           <Input id="date" type="date" {...register('date')} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="note">Note (optional)</Label>
+          <Label htmlFor="note" className="flex items-center gap-1.5">
+            <span>Note</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <Input id="note" placeholder="e.g. Iftar with family" {...register('note')} />
         </div>
       </div>

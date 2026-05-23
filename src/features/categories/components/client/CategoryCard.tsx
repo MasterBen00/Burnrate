@@ -18,9 +18,9 @@ import {
 import {
   CATEGORY_COLOR_OPTIONS,
   CATEGORY_ICON_OPTIONS,
-  CATEGORY_NATURE_CLASS,
   CATEGORY_NATURE_LABELS,
 } from '@/features/categories/labels';
+import { NatureBadge } from '@/features/categories/components/NatureBadge';
 import type { RootCategoryOption } from './AddCategoryForm';
 import { CategoryIcon } from './CategoryIcon';
 
@@ -143,9 +143,7 @@ export function CategoryCard({
             />
           )}
           <p className={`truncate ${depth === 0 ? 'font-medium' : 'text-sm'}`}>{category.name}</p>
-          <span className={`text-xs ${depth === 0 ? 'uppercase tracking-wide' : ''} ${CATEGORY_NATURE_CLASS[category.nature]}`}>
-            {CATEGORY_NATURE_LABELS[category.nature]}
-          </span>
+          <NatureBadge nature={category.nature} />
           {archived && <span className="text-xs text-muted-foreground">Archived</span>}
         </div>
 

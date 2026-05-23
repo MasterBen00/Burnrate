@@ -55,6 +55,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
   const accountNames = new Map(accountsLite.map((a) => [a.id, a.name] as const));
   const categoryNames = new Map(allCategories.map((c) => [c.id, c.name] as const));
+  const categoryColors = new Map(allCategories.map((c) => [c.id, c.color] as const));
   const currency = accountsLite[0]?.currency ?? DEFAULT_CURRENCY;
 
   return (
@@ -98,6 +99,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
         <TopTransactionsList
           items={data.topTransactions}
           categoryNames={categoryNames}
+          categoryColors={categoryColors}
           accountNames={accountNames}
         />
       </section>

@@ -72,14 +72,17 @@ export function AddCategoryForm({ roots }: { roots: RootCategoryOption[] }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="name">Name</Label>
           <Input id="name" placeholder="e.g. Coffee" autoComplete="off" {...register('name')} />
           {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="parentId">Parent (optional)</Label>
+          <Label htmlFor="parentId" className="flex items-center gap-1.5">
+            <span>Parent</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <Select id="parentId" {...register('parentId')}>
             <option value="">Top-level</option>
             {roots.map((r) => (
@@ -133,7 +136,10 @@ export function AddCategoryForm({ roots }: { roots: RootCategoryOption[] }) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="color">Color (optional)</Label>
+          <Label htmlFor="color" className="flex items-center gap-1.5">
+            <span>Color</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <div className="flex flex-wrap gap-2">
             {CATEGORY_COLOR_OPTIONS.map((color) => (
               <button

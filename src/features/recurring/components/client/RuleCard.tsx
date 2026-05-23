@@ -236,13 +236,16 @@ export function RuleCard({ rule, accounts, categories }: Props) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={`startDate-${rule.id}`}>Starts</Label>
               <Input id={`startDate-${rule.id}`} type="date" {...register('startDate')} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={`endDate-${rule.id}`}>Ends (optional)</Label>
+              <Label htmlFor={`endDate-${rule.id}`} className="flex items-center gap-1.5">
+                <span>Ends</span>
+                <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+              </Label>
               <Input id={`endDate-${rule.id}`} type="date" {...register('endDate')} />
             </div>
           </div>

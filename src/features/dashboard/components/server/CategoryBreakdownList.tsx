@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatMoneyDisplay } from '@/core/lib/money';
+import { NatureBadge } from '@/features/categories/components/NatureBadge';
 import type { DashboardData } from '@/features/dashboard/dto';
 
 export function CategoryBreakdownList({
@@ -33,7 +34,7 @@ export function CategoryBreakdownList({
                       />
                     )}
                     <p className="truncate text-sm">{c.name}</p>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{c.nature}</span>
+                    <NatureBadge nature={c.nature} />
                   </div>
                   <div className="flex shrink-0 items-baseline gap-3">
                     <span className="numeric text-sm">{formatMoneyDisplay(c.total, currency)}</span>
