@@ -25,8 +25,7 @@ const UpdateProfileInputSchema = z.object({
   name: z.string().trim().min(1).max(80).nullable(),
   image: z
     .string()
-    .trim()
-    .max(2048)
+    .max(700_000) // ~512 KB of base64 — generous for a 256x256 JPEG avatar (~15-25 KB)
     .nullable()
     .refine(
       (v) => v === null || v === '' || /^https?:\/\//.test(v) || v.startsWith('data:image/'),
