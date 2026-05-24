@@ -74,7 +74,6 @@ export const verifications = sqliteTable(
   },
   (t) => ({
     identifierIdx: index('verifications_identifier_idx').on(t.identifier),
-    valueIdx: uniqueIndex('verifications_value_unique').on(t.value),
     expiresAtIdx: index('verifications_expires_at_idx').on(t.expiresAt),
   }),
 );
