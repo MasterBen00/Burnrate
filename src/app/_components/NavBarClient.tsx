@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Route } from 'next';
@@ -17,13 +17,14 @@ import {
 
 type NavLink = { href: Route; label: string };
 
-const PRIMARY_LINKS: NavLink[] = [
+/**
+ * Ordered by importance. The first N that fit on screen render as pills;
+ * everything past N folds into the More dropdown.
+ */
+const ALL_LINKS: NavLink[] = [
   { href: '/', label: 'Home' },
   { href: '/transactions', label: 'Transactions' },
   { href: '/dashboard', label: 'Dashboard' },
-];
-
-const MORE_LINKS: NavLink[] = [
   { href: '/accounts', label: 'Accounts' },
   { href: '/categories', label: 'Categories' },
   { href: '/tags' as Route, label: 'Tags' },
@@ -31,9 +32,9 @@ const MORE_LINKS: NavLink[] = [
   { href: '/recurring' as Route, label: 'Recurring' },
   { href: '/subscriptions' as Route, label: 'Subscriptions' },
   { href: '/exports', label: 'Exports' },
+  { href: '/settings' as Route, label: 'Settings' },
 ];
 
-const SETTINGS_LINK: NavLink = { href: '/settings' as Route, label: 'Settings' };
 const ACCOUNT_LINK: NavLink = { href: '/account' as Route, label: 'Account' };
 const ADMIN_LINK: NavLink = { href: '/admin' as Route, label: 'Admin' };
 
@@ -64,11 +65,7 @@ export function NavBarClient({ userRole, userImage, userName, userEmail }: Props
   }
 
   const isAdmin = userRole === 'admin';
-  const anyMoreActive = MORE_LINKS.some((l) => isActive(pathname, l.href));
   const initials = (userName ?? userEmail ?? '?').trim().charAt(0).toUpperCase();
-
-  const mobileLinks: NavLink[] = [...PRIMARY_LINKS, ...MORE_LINKS, SETTINGS_LINK, ACCOUNT_LINK];
-  if (isAdmin) mobileLinks.push(ADMIN_LINK);
 
   return (
     <nav className="mb-8 rounded-[1.35rem] border border-border bg-bg-elev-1/82 px-3 py-2 shadow-card backdrop-blur supports-[backdrop-filter]:bg-bg-elev-1/72">
@@ -85,99 +82,29 @@ export function NavBarClient({ userRole, userImage, userName, userEmail }: Props
           <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
         </Link>
 
-        {/* Desktop: primary links + More dropdown */}
-        <ul className="hidden items-center gap-1 md:flex">
-          {PRIMARY_LINKS.map((link) => {
-            const active = isActive(pathname, link.href);
-            return (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className={cn(
-                    'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                    active
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
-                  )}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            );
-          })}
-
-          <li>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                    anyMoreActive
-                      ? 'bg-bg-elev-2 text-foreground'
-                      : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
-                  )}
-                >
-                  More
-                  <ChevronDown className="h-3 w-3" aria-hidden />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="min-w-[12rem]">
-                {MORE_LINKS.map((link) => {
-                  const active = isActive(pathname, link.href);
-                  return (
-                    <DropdownMenuItem key={link.href} asChild>
-                      <Link
-                        href={link.href}
-                        className={cn(active ? 'bg-bg-elev-2 text-foreground' : '')}
-                        aria-current={active ? 'page' : undefined}
-                      >
-                        {link.label}
-                      </Link>
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </li>
-
-          <li>
-            <Link
-              href={SETTINGS_LINK.href}
-              className={cn(
-                'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                isActive(pathname, SETTINGS_LINK.href)
-                  ? 'bg-foreground text-background'
-                  : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
-              )}
-              aria-current={isActive(pathname, SETTINGS_LINK.href) ? 'page' : undefined}
-            >
-              {SETTINGS_LINK.label}
-            </Link>
-          </li>
-
-          {isAdmin ? (
-            <li>
-              <Link
-                href={ADMIN_LINK.href}
-                className={cn(
-                  'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                  isActive(pathname, ADMIN_LINK.href)
-                    ? 'bg-accent text-accent-foreground'
-                    : 'bg-accent-soft text-accent hover:brightness-110',
-                )}
-                aria-current={isActive(pathname, ADMIN_LINK.href) ? 'page' : undefined}
-              >
-                <ShieldCheck className="h-3 w-3" aria-hidden />
-                {ADMIN_LINK.label}
-              </Link>
-            </li>
-          ) : null}
-        </ul>
+        {/* Desktop dynamic-overflow nav */}
+        <div className="hidden min-w-0 flex-1 md:block">
+          <ResponsiveNavLinks links={ALL_LINKS} pathname={pathname} />
+        </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          {/* Desktop: avatar dropdown */}
+          {isAdmin ? (
+            <Link
+              href={ADMIN_LINK.href}
+              className={cn(
+                'hidden items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors md:inline-flex',
+                isActive(pathname, ADMIN_LINK.href)
+                  ? 'bg-accent text-accent-foreground'
+                  : 'bg-accent-soft text-accent hover:brightness-110',
+              )}
+              aria-current={isActive(pathname, ADMIN_LINK.href) ? 'page' : undefined}
+            >
+              <ShieldCheck className="h-3 w-3" aria-hidden />
+              {ADMIN_LINK.label}
+            </Link>
+          ) : null}
+
+          {/* Desktop avatar dropdown */}
           <div className="hidden md:block">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -206,11 +133,6 @@ export function NavBarClient({ userRole, userImage, userName, userEmail }: Props
                   <Link href={ACCOUNT_LINK.href} className="cursor-pointer">
                     <User className="h-4 w-4" aria-hidden />
                     Account
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={SETTINGS_LINK.href} className="cursor-pointer">
-                    Settings
                   </Link>
                 </DropdownMenuItem>
                 {isAdmin ? (
@@ -266,7 +188,7 @@ export function NavBarClient({ userRole, userImage, userName, userEmail }: Props
             </div>
           </div>
           <ul className="mx-auto flex flex-col gap-1">
-            {mobileLinks.map((link) => {
+            {[...ALL_LINKS, ACCOUNT_LINK, ...(isAdmin ? [ADMIN_LINK] : [])].map((link) => {
               const active = isActive(pathname, link.href);
               const isAdminLink = link.href === ADMIN_LINK.href;
               return (
@@ -307,5 +229,147 @@ export function NavBarClient({ userRole, userImage, userName, userEmail }: Props
         </div>
       ) : null}
     </nav>
+  );
+}
+
+/**
+ * Pill row that pushes overflow links into a "More" dropdown based on actual
+ * viewport width. Re-measures on container resize via ResizeObserver.
+ *
+ * How it works:
+ *   - An invisible "measurement strip" renders every candidate link at its
+ *     natural width (off-screen, height 0).
+ *   - We walk the strip left-to-right, summing widths plus the gap, and stop
+ *     when adding the next item would push us past the container width minus
+ *     a reserved chunk for the "More" button.
+ *   - Items 0..N-1 render as pills; items N..end go in the dropdown.
+ */
+function ResponsiveNavLinks({ links, pathname }: { links: NavLink[]; pathname: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [visibleCount, setVisibleCount] = useState(links.length);
+  const [measured, setMeasured] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const measureEl = measureRef.current;
+    if (!container || !measureEl) return;
+
+    // Approximate width of the "More ▾" button at default font/size.
+    const MORE_BUTTON_WIDTH = 78;
+    const GAP = 4; // matches gap-1
+
+    function remeasure() {
+      if (!container || !measureEl) return;
+      const containerWidth = container.clientWidth;
+      const items = Array.from(measureEl.children) as HTMLElement[];
+
+      let cumulative = 0;
+      let count = 0;
+
+      for (let i = 0; i < items.length; i++) {
+        const itemWidth = items[i]!.offsetWidth + (i > 0 ? GAP : 0);
+        // Reserve room for the More button unless this is the last item.
+        const reserveForMore = i === items.length - 1 ? 0 : MORE_BUTTON_WIDTH + GAP;
+        if (cumulative + itemWidth + reserveForMore > containerWidth) break;
+        cumulative += itemWidth;
+        count = i + 1;
+      }
+
+      setVisibleCount(count);
+      setMeasured(true);
+    }
+
+    remeasure();
+
+    const observer = new ResizeObserver(() => remeasure());
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [links.length]);
+
+  const visible = useMemo(() => links.slice(0, visibleCount), [links, visibleCount]);
+  const overflow = useMemo(() => links.slice(visibleCount), [links, visibleCount]);
+  const anyOverflowActive = overflow.some((l) => isActive(pathname, l.href));
+
+  const pillClass = (active: boolean) =>
+    cn(
+      'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+      active
+        ? 'bg-foreground text-background'
+        : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
+    );
+
+  return (
+    <div ref={containerRef} className="relative">
+      {/* Hidden measurement strip. Each item carries the exact class the
+          visible pill uses so widths match. */}
+      <div
+        ref={measureRef}
+        aria-hidden
+        className="pointer-events-none invisible absolute left-0 top-0 flex h-0 items-center gap-1 overflow-hidden whitespace-nowrap"
+      >
+        {links.map((link) => (
+          <span key={link.href} className={pillClass(false)}>
+            {link.label}
+          </span>
+        ))}
+      </div>
+
+      {/* Visible row */}
+      <ul
+        className={cn(
+          'flex items-center gap-1 overflow-hidden',
+          // Hide visually until first measurement so we don't flash full-then-collapsed
+          !measured && 'invisible',
+        )}
+      >
+        {visible.map((link) => {
+          const active = isActive(pathname, link.href);
+          return (
+            <li key={link.href}>
+              <Link href={link.href} className={pillClass(active)} aria-current={active ? 'page' : undefined}>
+                {link.label}
+              </Link>
+            </li>
+          );
+        })}
+        {overflow.length > 0 ? (
+          <li>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                    anyOverflowActive
+                      ? 'bg-bg-elev-2 text-foreground'
+                      : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
+                  )}
+                >
+                  More
+                  <ChevronDown className="h-3 w-3" aria-hidden />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="min-w-[12rem]">
+                {overflow.map((link) => {
+                  const active = isActive(pathname, link.href);
+                  return (
+                    <DropdownMenuItem key={link.href} asChild>
+                      <Link
+                        href={link.href}
+                        className={cn(active ? 'bg-bg-elev-2 text-foreground' : '')}
+                        aria-current={active ? 'page' : undefined}
+                      >
+                        {link.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </li>
+        ) : null}
+      </ul>
+    </div>
   );
 }
