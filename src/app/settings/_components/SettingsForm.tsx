@@ -119,7 +119,7 @@ export function SettingsForm({ accounts }: Props) {
         </CardContent>
       </Card>
 
-      <OnboardingDialog open={tourOpen} onOpenChange={setTourOpen} />
+      {tourOpen ? <OnboardingDialog open={tourOpen} onOpenChange={setTourOpen} /> : null}
     </div>
   );
 }
