@@ -120,16 +120,25 @@ date|time|amount|currency|kind|category|account|note
 
 ## 11. Pre-built Prompts
 
-Three to five ready-to-paste questions tailored to this export's findings.
+Five ready-to-paste questions tailored to this export's findings. The canonical
+source of each prompt body lives in `src/core/ai/prompts/*` — version numbers
+in that source are authoritative when prompts change shape. The illustrative
+one-liners below are intent summaries, not the full template bodies.
 
-> **Prompt A — General analysis**
-> You are a calm, practical personal-finance coach. Read the Burnrate export above and tell me: ...
+> **Prompt A — General analysis** (intent: `general`, v2)
+> Confirm headline numbers, surface the three most useful observations, recommend one 30-day change.
 
-> **Prompt B — Survival focus**
-> Given my current runway of 4.2 months and a 20% MoM increase in burn, what concrete cuts would extend my runway to 6 months without touching mandatory spend?
+> **Prompt B — Survival focus** (intent: `survival-focus`, v2)
+> Pick three categories with reducible discretionary spend and recompute runway after the cuts.
 
-> **Prompt C — Behavioral focus**
-> Identify one to three behavioral patterns in my spending that, if changed, would meaningfully reduce my discretionary spend without making my life worse.
+> **Prompt C — Savings focus** (intent: `savings-focus`, v2)
+> Find behavioral patterns (not one-offs) and propose a 14-day experiment to test sustainability.
+
+> **Prompt D — Subscription audit** (intent: `subscription-audit`, v1)
+> Audit recurring section + flag subscription-shaped lines in top transactions; total annual savings from "cancel" rows.
+
+> **Prompt E — Month-over-month** (intent: `month-comparison`, v1)
+> Use the export's built-in prior-period deltas to identify the three biggest swings and one runway-bending trend.
 ```
 
 ---
@@ -387,3 +396,36 @@ The export must produce, for the LLM to grasp easily:
 7. **What to focus on** — pre-built prompts.
 
 This narrative arc is why the section order is fixed.
+
+---
+
+## Supported target models
+
+The `modelTarget` field on `ExportRequest` selects (a) the token budget used to
+decide when to collapse heavy sections, and (b) the label shown in the UI.
+It does **not** alter prompt content — prompts are model-agnostic by design,
+so the same export pastes cleanly into any of the supported models.
+
+The current list (source of truth: `src/features/exports/dto.ts`):
+
+| Family       | Id                  | Label                 |
+|--------------|---------------------|-----------------------|
+| Anthropic    | `claude-sonnet-4`   | Claude Sonnet 4.6     |
+| Anthropic    | `claude-opus-4`     | Claude Opus 4.7 (1M)  |
+| OpenAI       | `gpt-5`             | GPT-5                 |
+| OpenAI       | `gpt-5-mini`        | GPT-5 mini            |
+| Google       | `gemini-2.5-pro`    | Gemini 2.5 Pro        |
+| Google       | `gemini-2.5-flash`  | Gemini 2.5 Flash      |
+| Open weights | `llama-4`           | Llama 4 (Maverick)    |
+| Open weights | `deepseek-v3`       | DeepSeek V3           |
+| Open weights | `qwen3`             | Qwen3                 |
+| Open weights | `mistral-large-2`   | Mistral Large 2       |
+| Fallback     | `generic`           | Generic / other       |
+
+Token budgets per model are defined in `src/core/config/limits.ts` and reflect
+each model's real context window with conservative headroom for the user's
+prompt and the model's own response.
+
+Adding or removing a model is a Zod-enum change in `dto.ts` plus a matching
+`tokenBudgets` entry in `limits.ts`. The UI picks them up via the grouped
+`MODEL_GROUPS` table and a native `<optgroup>` render.

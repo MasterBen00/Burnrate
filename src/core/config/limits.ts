@@ -5,12 +5,20 @@
 export const limits = {
   // Token budgets per LLM target model.
   // Soft = start collapsing sections. Hard = switch to chunked output.
+  // Numbers reflect each model's real context window with headroom reserved
+  // for the user's prompt and the model's response.
   tokenBudgets: {
-    'claude-sonnet': { soft: 60_000, hard: 180_000 },
-    'claude-opus-1m': { soft: 200_000, hard: 900_000 },
-    'gpt-4o': { soft: 40_000, hard: 110_000 },
-    'gemini-1.5': { soft: 200_000, hard: 900_000 },
-    generic: { soft: 30_000, hard: 90_000 },
+    'claude-sonnet-4':  { soft: 60_000,  hard: 180_000 },
+    'claude-opus-4':    { soft: 200_000, hard: 900_000 },
+    'gpt-5':            { soft: 100_000, hard: 350_000 },
+    'gpt-5-mini':       { soft: 80_000,  hard: 350_000 },
+    'gemini-2.5-pro':   { soft: 200_000, hard: 900_000 },
+    'gemini-2.5-flash': { soft: 150_000, hard: 900_000 },
+    'llama-4':          { soft: 70_000,  hard: 220_000 },
+    'deepseek-v3':      { soft: 40_000,  hard: 110_000 },
+    'qwen3':            { soft: 40_000,  hard: 110_000 },
+    'mistral-large-2':  { soft: 40_000,  hard: 110_000 },
+    generic:            { soft: 30_000,  hard: 90_000 },
   },
 
   // Export pipeline.

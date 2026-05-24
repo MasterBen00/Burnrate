@@ -8,7 +8,12 @@
  * adopted later if there's a real authoring need.
  */
 
-export type PromptIntent = 'general' | 'survival-focus' | 'savings-focus';
+export type PromptIntent =
+  | 'general'
+  | 'survival-focus'
+  | 'savings-focus'
+  | 'subscription-audit'
+  | 'month-comparison';
 
 export type PromptSlots = {
   range_label: string;
@@ -28,11 +33,15 @@ export type PromptSnippet = {
 import { generalAnalysisTemplate } from './general-analysis';
 import { survivalFocusTemplate } from './survival-focus';
 import { savingsFocusTemplate } from './savings-focus';
+import { subscriptionAuditTemplate } from './subscription-audit';
+import { monthComparisonTemplate } from './month-comparison';
 
 export const PROMPT_TEMPLATES = {
-  general: generalAnalysisTemplate,
-  'survival-focus': survivalFocusTemplate,
-  'savings-focus': savingsFocusTemplate,
+  general:              generalAnalysisTemplate,
+  'survival-focus':     survivalFocusTemplate,
+  'savings-focus':      savingsFocusTemplate,
+  'subscription-audit': subscriptionAuditTemplate,
+  'month-comparison':   monthComparisonTemplate,
 } as const;
 
 export function renderPrompt(intent: PromptIntent, slots: PromptSlots): PromptSnippet {

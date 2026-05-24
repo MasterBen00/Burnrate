@@ -32,3 +32,4 @@ Every ADR follows this shape:
 | 0007 | React PDF for PDF export rendering | Accepted |
 | 0008 | Forward balance projection model (baseline net + recurring fire offset) | Accepted |
 | 0009 | Better Auth for multi-user hosted service mode | Accepted |
+| 0010 | Export model registry refresh and prompt tightening | Accepted |

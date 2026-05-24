@@ -7,6 +7,7 @@ import { nextCookies } from 'better-auth/next-js';
 import { Resend } from 'resend';
 import { db } from '@/core/db/client';
 import { authAccounts, sessions, users, verifications } from '@/core/db/schema';
+import { renderMagicLinkEmail } from '@/core/email/magicLink';
 import { getAuthEnv } from './env';
 
 let authInstance: ReturnType<typeof createAuth> | null = null;
@@ -56,11 +57,13 @@ function createAuth() {
           max: 5,
         },
         sendMagicLink: async ({ email, url }) => {
+          const { html, text } = renderMagicLinkEmail(url);
           await resend.emails.send({
             from: env.RESEND_FROM_EMAIL,
             to: email,
             subject: 'Sign in to Burnrate',
-            text: `Open this link to sign in to Burnrate:\n\n${url}\n\nThis link expires in 10 minutes.`,
+            html,
+            text,
           });
         },
       }),

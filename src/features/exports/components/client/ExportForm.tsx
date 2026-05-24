@@ -9,6 +9,7 @@ import { generateExport } from '@/features/exports/actions';
 import {
   FORMAT_LABELS,
   INTENT_LABELS,
+  MODEL_GROUPS,
   MODEL_LABELS,
   type ExportFormat,
   type ModelTarget,
@@ -36,7 +37,7 @@ export function ExportForm({ onArtifact }: Props) {
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
   const [format, setFormat] = useState<ExportFormat>('markdown');
-  const [model, setModel] = useState<ModelTarget>('claude-sonnet');
+  const [model, setModel] = useState<ModelTarget>('claude-sonnet-4');
   const [intent, setIntent] = useState<PromptIntent>('general');
   const [error, setError] = useState<string | null>(null);
   const isAiFormat = format === 'markdown' || format === 'json';
@@ -138,10 +139,14 @@ export function ExportForm({ onArtifact }: Props) {
             <div className="space-y-1.5">
               <Label htmlFor="model">Target model</Label>
               <Select id="model" value={model} onChange={(e) => setModel(e.target.value as ModelTarget)}>
-                {Object.entries(MODEL_LABELS).map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
+                {MODEL_GROUPS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.ids.map((id) => (
+                      <option key={id} value={id}>
+                        {MODEL_LABELS[id]}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </Select>
             </div>
