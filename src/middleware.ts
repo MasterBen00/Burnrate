@@ -10,6 +10,7 @@ const PUBLIC_PREFIXES = [
 ];
 
 const PUBLIC_PATHS = new Set([
+  '/',
   '/login',
   '/signup',
   '/favicon.ico',

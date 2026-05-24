@@ -8,7 +8,8 @@ import { listCategoriesForSelector } from '@/features/categories/queries';
 import { listRecurringRulesForSelector } from '@/features/recurring/queries';
 import { NavBar } from '@/app/_components/NavBar';
 import { OnboardingProvider } from '@/app/_components/OnboardingProvider';
-import { requireUser } from '@/core/auth/session';
+import { PublicHome } from '@/app/_components/PublicHome';
+import { currentUser } from '@/core/auth/session';
 import { listTags } from '@/features/tags/queries';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,10 @@ function greeting() {
 }
 
 export default async function HomePage() {
-  const user = await requireUser();
+  const user = await currentUser();
+  if (!user) {
+    return <PublicHome />;
+  }
   const { firstAccountId, firstCategoryId } = await ensureDefaults(user.id);
   const todayIso = new Date().toISOString().slice(0, 10);
   const [accounts, categories, recurringRules, availableTags] = await Promise.all([
