@@ -21,6 +21,8 @@ import { endOfDayIso, startOfDayIso } from '@/core/lib/dates';
 import { requireUser } from '@/core/auth/session';
 import { BudgetEnvelopes } from '@/features/budgets/components/server/BudgetEnvelopes';
 import { GoalsTile } from '@/features/goals/components/server/GoalsTile';
+import { AnomaliesTile } from '@/features/anomalies/components/server/AnomaliesTile';
+import { UpcomingBillsTile } from '@/features/bills/components/server/UpcomingBillsTile';
 
 export const dynamic = 'force-dynamic';
 
@@ -89,6 +91,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
       <section className="mb-6">
         <BudgetEnvelopes userId={user.id} />
+      </section>
+
+      <section className="mb-6">
+        <AnomaliesTile userId={user.id} range={range} />
+      </section>
+
+      <section className="mb-6">
+        <UpcomingBillsTile userId={user.id} />
       </section>
 
       <section className="mb-6">

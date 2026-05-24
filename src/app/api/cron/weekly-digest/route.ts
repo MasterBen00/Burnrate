@@ -8,10 +8,16 @@ import { CategorySchema, type Category } from '@/core/domain/category';
 import { RecurringRuleSchema, type RecurringRule } from '@/core/domain/recurringRule';
 import { TransactionSchema, type Transaction } from '@/core/domain/transaction';
 import { buildAnalysisBundle } from '@/core/exports/analyzers/analysisBundle';
-import { formatWeeklyDigest } from '@/core/exports/formatters/weeklyDigest';
+import {
+  formatWeeklyDigest,
+  type DigestBudgetAlert,
+} from '@/core/exports/formatters/weeklyDigest';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
 import { nowIso } from '@/core/lib/dates';
 import { tagsByTransactionIds } from '@/features/tags/queries';
+import { listBudgetsWithSpend } from '@/features/budgets/queries';
+import { budgetProgress } from '@/features/budgets/analytics';
+import { upcomingBills } from '@/core/analytics/metrics/upcomingBills';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,7 +93,26 @@ export async function GET(request: Request) {
       tagsByTransactionId,
     });
 
-    const digest = formatWeeklyDigest(bundle);
+    const generatedAt = nowIso();
+    const budgetsWithSpend = await listBudgetsWithSpend(user.id);
+    const budgetAlerts: DigestBudgetAlert[] = budgetsWithSpend.map((b) => {
+      const p = budgetProgress(b.amount, b.spentMinor, new Date(generatedAt));
+      return {
+        categoryName: b.categoryName,
+        status: p.status,
+        percent: p.percent,
+        spentMinor: b.spentMinor,
+        capMinor: b.amount,
+        currency: b.currency,
+        daysLeftInMonth: p.daysLeftInMonth,
+      };
+    });
+    const bills = upcomingBills({ rules, nowIso: generatedAt, horizonDays: 7 });
+
+    const digest = formatWeeklyDigest(bundle, {
+      budgetAlerts,
+      upcomingBills: bills,
+    });
 
     try {
       await resend.emails.send({

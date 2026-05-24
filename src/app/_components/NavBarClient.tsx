@@ -27,6 +27,7 @@ const ALL_LINKS: NavLink[] = [
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/accounts', label: 'Accounts' },
   { href: '/categories', label: 'Categories' },
+  { href: '/budgets' as Route, label: 'Budgets' },
   { href: '/tags' as Route, label: 'Tags' },
   { href: '/goals' as Route, label: 'Goals' },
   { href: '/recurring' as Route, label: 'Recurring' },

@@ -140,7 +140,7 @@ export function AddSubscriptionForm({ accounts, categories, defaultCurrency }: P
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="accountId">Account</Label>
           <Select id="accountId" {...register('accountId')}>
@@ -152,7 +152,10 @@ export function AddSubscriptionForm({ accounts, categories, defaultCurrency }: P
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="categoryId">Category (optional)</Label>
+          <Label htmlFor="categoryId" className="flex items-center gap-1.5">
+            <span>Category</span>
+            <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+          </Label>
           <Select id="categoryId" {...register('categoryId')}>
             <option value="">— none —</option>
             {categories.map((c) => (

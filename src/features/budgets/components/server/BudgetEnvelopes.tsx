@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { Coins, ArrowRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Money } from '@/components/ui/money';
 import { listBudgetsWithSpend } from '@/features/budgets/queries';
@@ -19,12 +21,44 @@ const STATUS_LABEL: Record<'on-track' | 'warning' | 'exceeded', string> = {
 
 export async function BudgetEnvelopes({ userId }: Props) {
   const rows = await listBudgetsWithSpend(userId);
-  if (rows.length === 0) return null;
+
+  if (rows.length === 0) {
+    return (
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 place-items-center rounded-full bg-bg-elev-2 text-fg-muted">
+              <Coins className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-sm font-medium text-foreground">Set a monthly budget</div>
+              <div className="text-xs text-muted-foreground">
+                Cap discretionary categories and watch progress here.
+              </div>
+            </div>
+          </div>
+          <Link
+            href="/budgets"
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-elev-1 px-3 py-1.5 text-xs font-medium text-foreground hover:bg-bg-elev-2"
+          >
+            Set up budgets
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
         <CardTitle>Budget envelopes</CardTitle>
+        <Link
+          href="/budgets"
+          className="text-xs text-fg-muted underline-offset-4 hover:text-foreground hover:underline"
+        >
+          Manage
+        </Link>
       </CardHeader>
       <CardContent className="space-y-4">
         {rows.map((r) => {

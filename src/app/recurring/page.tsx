@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AddRuleForm } from '@/features/recurring/components/client/AddRuleForm';
 import { RecurringRulesList } from '@/features/recurring/components/server/RecurringRulesList';
+import { RecurringSuggestionsList } from '@/features/recurring/components/server/RecurringSuggestionsList';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { APP_NAME } from '@/core/config/constants';
@@ -42,9 +43,14 @@ export default async function RecurringPage() {
           </CardContent>
         </Card>
 
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
-          <RecurringRulesList userId={user.id} />
-        </Suspense>
+        <div className="space-y-6">
+          <Suspense fallback={null}>
+            <RecurringSuggestionsList userId={user.id} />
+          </Suspense>
+          <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
+            <RecurringRulesList userId={user.id} />
+          </Suspense>
+        </div>
       </div>
     </main>
   );

@@ -2,17 +2,41 @@ import type { AnalysisBundle } from '@/core/exports/analyzers/analysisBundle';
 import type { Transaction } from '@/core/domain/transaction';
 import type { CategoryBreakdownItem } from '@/core/analytics/metrics/categoryBreakdown';
 import type { DashboardMetrics } from '@/core/analytics/pipelines/dashboardPipeline';
+import type { UpcomingBill } from '@/core/analytics/metrics/upcomingBills';
+
+// Defined inline rather than imported from features/budgets so this formatter
+// stays inside core/exports's pure-pipeline boundary. Must stay structurally
+// compatible with src/features/budgets/analytics.ts BudgetStatus.
+type DigestBudgetStatus = 'on-track' | 'warning' | 'exceeded';
 import { formatMoneyExport } from '@/core/lib/money';
 import { formatDateOnly } from '@/core/lib/dates';
 import { sparkline } from '@/core/ai/sparkline';
 import { estimateTokens } from '@/core/ai/token-budget';
+
+export type DigestBudgetAlert = {
+  categoryName: string;
+  status: DigestBudgetStatus;
+  percent: number;
+  spentMinor: number;
+  capMinor: number;
+  currency: string;
+  daysLeftInMonth: number;
+};
+
+export type DigestExtras = {
+  budgetAlerts?: readonly DigestBudgetAlert[];
+  upcomingBills?: readonly UpcomingBill[];
+};
 
 /**
  * Compact weekly digest formatter — designed for the user to paste into their
  * AI of choice for a "what happened this week?" review. Smaller than the full
  * markdown export; comparison-first.
  */
-export function formatWeeklyDigest(bundle: AnalysisBundle): {
+export function formatWeeklyDigest(
+  bundle: AnalysisBundle,
+  extras: DigestExtras = {},
+): {
   content: string;
   tokenEstimate: number;
 } {
@@ -20,6 +44,8 @@ export function formatWeeklyDigest(bundle: AnalysisBundle): {
     header(bundle),
     tldr(bundle),
     runwaySection(bundle),
+    budgetAlertsSection(extras.budgetAlerts ?? [], bundle.meta.currency),
+    upcomingBillsSection(extras.upcomingBills ?? []),
     spendByCategory(bundle),
     anomalies(bundle),
     recurringSection(bundle),
@@ -177,6 +203,56 @@ function monthsToDaysLabel(v: number | null): string {
   if (v === null || !Number.isFinite(v)) return '∞ (no burn)';
   const days = Math.max(0, Math.round(v * 30));
   return `${days} days`;
+}
+
+function budgetAlertsSection(
+  alerts: readonly DigestBudgetAlert[],
+  _fallbackCurrency: string,
+): string {
+  const flagged = alerts.filter((a) => a.status === 'warning' || a.status === 'exceeded');
+  if (flagged.length === 0) return '';
+  const sorted = [...flagged].sort((a, b) => b.percent - a.percent);
+  const rows = sorted.map((a) => {
+    const tag = a.status === 'exceeded' ? '🚨 over' : '⚠️ watch';
+    const pct = Math.round(a.percent);
+    return `| ${escapeCell(a.categoryName)} | ${tag} | ${formatMoneyExport(a.spentMinor, a.currency)} / ${formatMoneyExport(a.capMinor, a.currency)} | ${pct}% | ${a.daysLeftInMonth}d left |`;
+  });
+  return [
+    '## Budget alerts',
+    '',
+    '| Category | Status | Spent / cap | % | Days left |',
+    '|---|---|---:|---:|---:|',
+    ...rows,
+  ].join('\n');
+}
+
+function upcomingBillsSection(bills: readonly UpcomingBill[]): string {
+  const inWeek = bills.filter((b) => b.daysUntil <= 7);
+  if (inWeek.length === 0) return '';
+  const sorted = [...inWeek].sort((a, b) => a.occurredAtIso.localeCompare(b.occurredAtIso));
+  const total = sumByCurrency(sorted);
+  const lines = sorted.map((b) => {
+    const when = b.daysUntil === 0 ? 'today' : b.daysUntil === 1 ? 'tomorrow' : `in ${b.daysUntil} days`;
+    return `- **${escapeCell(b.label)}** · ${formatMoneyExport(b.amount, b.currency)} · ${when} (${formatDateOnly(b.occurredAtIso)})`;
+  });
+  const totals = Object.entries(total)
+    .map(([cur, amt]) => formatMoneyExport(amt, cur))
+    .join(' + ');
+  return [
+    '## Coming up next 7 days',
+    '',
+    ...lines,
+    '',
+    `> Total scheduled: ${totals}`,
+  ].join('\n');
+}
+
+function sumByCurrency(bills: readonly UpcomingBill[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const b of bills) {
+    out[b.currency] = (out[b.currency] ?? 0) + b.amount;
+  }
+  return out;
 }
 
 function runwayChange(curr: number | null, prior: number | null): string {
