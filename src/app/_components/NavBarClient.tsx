@@ -57,9 +57,15 @@ export function NavBarClient({ userRole }: Props) {
   const mobileLinks: NavLink[] = [...WORKFLOW_LINKS, ...ORGANIZE_LINKS];
   if (isAdmin) mobileLinks.push(ADMIN_LINK);
 
+  const desktopLinks: NavLink[] = [
+    ...WORKFLOW_LINKS,
+    ...ORGANIZE_LINKS,
+    ...(isAdmin ? [ADMIN_LINK] : []),
+  ];
+
   return (
     <nav className="mb-8 rounded-[1.35rem] border border-border bg-bg-elev-1/82 px-3 py-2 shadow-card backdrop-blur supports-[backdrop-filter]:bg-bg-elev-1/72">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Link
           href="/"
           className="group flex shrink-0 items-center gap-2 rounded-full px-2 text-sm font-semibold tracking-normal text-foreground"
@@ -72,55 +78,34 @@ export function NavBarClient({ userRole }: Props) {
           <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
         </Link>
 
-        {/* Desktop / tablet links — single horizontally-scrolling row */}
-        <div className="hidden min-w-0 flex-1 md:block">
-          <ul
-            className="flex items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
-            style={{ scrollbarWidth: 'none' }}
-          >
-            {[WORKFLOW_LINKS, ORGANIZE_LINKS].map((group, index) => (
-              <li key={index} className="flex shrink-0 items-center gap-0.5">
-                {index > 0 ? <span className="mx-1 h-5 w-px bg-border" aria-hidden /> : null}
-                {group.map((link) => {
-                  const active = isActive(pathname, link.href);
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className={cn(
-                        'shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                        active
-                          ? 'bg-foreground text-background'
-                          : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
-                      )}
-                      aria-current={active ? 'page' : undefined}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-              </li>
-            ))}
-            {isAdmin ? (
-              <li className="flex shrink-0 items-center gap-0.5">
-                <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+        {/* Desktop / tablet links — wraps to multiple rows when narrow */}
+        <ul className="hidden min-w-0 flex-1 flex-wrap items-center gap-1 md:flex">
+          {desktopLinks.map((link) => {
+            const active = isActive(pathname, link.href);
+            const isAdminLink = link.href === ADMIN_LINK.href;
+            return (
+              <li key={link.href}>
                 <Link
-                  href={ADMIN_LINK.href}
+                  href={link.href}
                   className={cn(
-                    'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                    isActive(pathname, ADMIN_LINK.href)
-                      ? 'bg-accent text-accent-foreground'
-                      : 'bg-accent-soft text-accent hover:brightness-110',
+                    'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                    active
+                      ? isAdminLink
+                        ? 'bg-accent text-accent-foreground'
+                        : 'bg-foreground text-background'
+                      : isAdminLink
+                        ? 'bg-accent-soft text-accent hover:brightness-110'
+                        : 'text-muted-foreground hover:bg-bg-elev-2 hover:text-foreground',
                   )}
-                  aria-current={isActive(pathname, ADMIN_LINK.href) ? 'page' : undefined}
+                  aria-current={active ? 'page' : undefined}
                 >
-                  <ShieldCheck className="h-3 w-3" aria-hidden />
-                  {ADMIN_LINK.label}
+                  {isAdminLink ? <ShieldCheck className="h-3 w-3" aria-hidden /> : null}
+                  {link.label}
                 </Link>
               </li>
-            ) : null}
-          </ul>
-        </div>
+            );
+          })}
+        </ul>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <button
