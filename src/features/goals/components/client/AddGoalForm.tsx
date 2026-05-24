@@ -66,44 +66,62 @@ export function AddGoalForm({ accounts, defaultCurrency }: Props) {
           onChange={(e) => setLabel(e.target.value)}
         />
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="goal-amount">Target amount ({currency})</Label>
-          <Input
-            id="goal-amount"
-            inputMode="decimal"
-            placeholder="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="goal-currency">Currency</Label>
-          <Select id="goal-currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-            {['BDT', 'USD', 'EUR', 'GBP', 'INR', 'JPY'].map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-        </div>
+      <div className="grid grid-cols-1 grid-rows-[auto_auto] gap-x-3 gap-y-1.5 sm:grid-cols-2">
+        <Label htmlFor="goal-amount" className="row-start-1">
+          Target amount
+        </Label>
+        <Label htmlFor="goal-currency" className="row-start-1">
+          Currency
+        </Label>
+        <Input
+          id="goal-amount"
+          inputMode="decimal"
+          placeholder="0"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className="row-start-2"
+        />
+        <Select
+          id="goal-currency"
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value)}
+          className="row-start-2"
+        >
+          {['BDT', 'USD', 'EUR', 'GBP', 'INR', 'JPY'].map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="goal-date">Target date</Label>
-          <Input id="goal-date" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="goal-account">Track via account (optional)</Label>
-          <Select id="goal-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            <option value="">All liquid accounts</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
-        </div>
+      <div className="grid grid-cols-1 grid-rows-[auto_auto] gap-x-3 gap-y-1.5 sm:grid-cols-2">
+        <Label htmlFor="goal-date" className="row-start-1">
+          Target date
+        </Label>
+        <Label htmlFor="goal-account" className="row-start-1 flex items-center gap-1.5">
+          <span>Track via account</span>
+          <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+        </Label>
+        <Input
+          id="goal-date"
+          type="date"
+          value={targetDate}
+          onChange={(e) => setTargetDate(e.target.value)}
+          className="row-start-2"
+        />
+        <Select
+          id="goal-account"
+          value={accountId}
+          onChange={(e) => setAccountId(e.target.value)}
+          className="row-start-2"
+        >
+          <option value="">All liquid accounts</option>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </Select>
       </div>
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending}>
