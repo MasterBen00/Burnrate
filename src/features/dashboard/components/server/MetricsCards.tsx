@@ -24,7 +24,7 @@ function runwayDays(v: number | null): {
   label: string;
 } {
   if (v === null || !Number.isFinite(v)) {
-    return { value: 'inf', percent: 100, tone: 'infinite', label: 'no burn detected' };
+    return { value: '—', percent: 0, tone: 'infinite', label: 'log some expenses to see runway' };
   }
   const days = Math.max(0, Math.round(v * 30));
   const tone = days < 30 ? 'danger' : days < 90 ? 'warning' : 'safe';

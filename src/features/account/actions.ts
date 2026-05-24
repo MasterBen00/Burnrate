@@ -2,6 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { eq } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { db } from '@/core/db/client';
 import {
   accounts,
@@ -18,6 +20,36 @@ import {
   users,
 } from '@/core/db/schema';
 import { requireActionUser } from '@/core/auth/session';
+
+const UpdateProfileInputSchema = z.object({
+  name: z.string().trim().min(1).max(80).nullable(),
+  image: z
+    .string()
+    .trim()
+    .max(2048)
+    .nullable()
+    .refine(
+      (v) => v === null || v === '' || /^https?:\/\//.test(v) || v.startsWith('data:image/'),
+      'Image must be an https:// URL or a data:image/... URI',
+    ),
+});
+
+export type UpdateProfileInput = z.infer<typeof UpdateProfileInputSchema>;
+
+export async function updateMyProfile(input: UpdateProfileInput): Promise<void> {
+  const user = await requireActionUser();
+  const parsed = UpdateProfileInputSchema.parse(input);
+  await db
+    .update(users)
+    .set({
+      name: parsed.name,
+      image: parsed.image === '' ? null : parsed.image,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, user.id));
+  revalidatePath('/account');
+  revalidatePath('/', 'layout');
+}
 
 function stripUserId<T>(rows: T[]): Omit<T, 'userId'>[] {
   return rows.map((row) => {

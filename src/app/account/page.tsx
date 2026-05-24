@@ -8,6 +8,7 @@ import { db } from '@/core/db/client';
 import { sessions, users } from '@/core/db/schema';
 import { AccountActions } from '@/features/account/components/AccountActions';
 import { DangerZone } from '@/features/account/components/DangerZone';
+import { ProfileEditor } from '@/features/account/components/ProfileEditor';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,10 +44,13 @@ export default async function AccountPage() {
           <CardHeader>
             <CardTitle>Profile</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
-            <Row label="Email" value={profile?.email ?? user.email} />
-            <Row label="Name" value={profile?.name ?? 'Not set'} />
-            <Row label="Email verified" value={profile?.emailVerified ? 'Yes' : 'No'} />
+          <CardContent className="text-sm">
+            <ProfileEditor
+              email={profile?.email ?? user.email}
+              initialName={profile?.name ?? null}
+              initialImage={profile?.image ?? null}
+              emailVerified={Boolean(profile?.emailVerified)}
+            />
           </CardContent>
         </Card>
 
@@ -96,15 +100,6 @@ export default async function AccountPage() {
         <DangerZone />
       </div>
     </main>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-border pb-2 last:border-b-0 last:pb-0">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-right font-medium text-foreground">{value}</span>
-    </div>
   );
 }
 
