@@ -4,11 +4,11 @@ import { listRecurringRules } from '@/features/recurring/queries';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 
-export async function RecurringRulesList() {
+export async function RecurringRulesList({ userId }: { userId: string }) {
   const [rules, accounts, categories] = await Promise.all([
-    listRecurringRules(true),
-    listAccountsForSelector(),
-    listCategoriesForSelector(),
+    listRecurringRules(userId, true),
+    listAccountsForSelector(userId),
+    listCategoriesForSelector(userId),
   ]);
 
   const accountOpts = accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }));

@@ -4,21 +4,26 @@ import { transactionById } from '@/features/expenses/queries';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { listRecurringRules } from '@/features/recurring/queries';
+import { listTags, tagsForTransaction } from '@/features/tags/queries';
 import { EditTransactionClient } from '@/features/expenses/components/client/EditTransactionClient';
 import { toMajorUnits } from '@/core/lib/money';
 import { NavBar } from '@/app/_components/NavBar';
+import { requireUser } from '@/core/auth/session';
 
 export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ id: string }> };
 
 export default async function EditTransactionPage({ params }: Props) {
+  const user = await requireUser();
   const { id } = await params;
-  const [tx, accounts, flatCats, recurringRules] = await Promise.all([
-    transactionById(id),
-    listAccountsForSelector(),
-    listCategoriesForSelector(),
-    listRecurringRules(true),
+  const [tx, accounts, flatCats, recurringRules, availableTags, currentTags] = await Promise.all([
+    transactionById(user.id, id),
+    listAccountsForSelector(user.id),
+    listCategoriesForSelector(user.id),
+    listRecurringRules(user.id, true),
+    listTags(user.id),
+    tagsForTransaction(user.id, id),
   ]);
 
   if (!tx) notFound();
@@ -58,6 +63,9 @@ export default async function EditTransactionPage({ params }: Props) {
               sourceRuleId: tx.sourceRuleId ?? '',
             }}
             recurringRules={recurringRules}
+            userId={user.id}
+            availableTags={availableTags}
+            initialTagIds={currentTags.map((t) => t.id)}
           />
         </CardContent>
       </Card>

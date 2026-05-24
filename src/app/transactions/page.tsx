@@ -7,6 +7,8 @@ import { transactionsFiltered } from '@/features/expenses/queries';
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { HistoryFiltersSchema } from '@/features/expenses/dto';
+import { requireUser } from '@/core/auth/session';
+import { listTags, tagsByTransactionIds } from '@/features/tags/queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +26,7 @@ function buildPageUrl(newPage: number, sp: Record<string, string | string[] | un
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function TransactionsPage({ searchParams }: { searchParams: SearchParams }) {
+  const user = await requireUser();
   const sp = await searchParams;
 
   const from =
@@ -37,16 +40,20 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const kindParsed = HistoryFiltersSchema.shape.kind.safeParse(rawKind);
   const kind = kindParsed.success ? (kindParsed.data ?? '') : '';
   const q = typeof sp.q === 'string' ? sp.q : '';
+  const tagIdsParam = typeof sp.tagIds === 'string' ? sp.tagIds : '';
+  const tagIds = tagIdsParam ? tagIdsParam.split(',').filter(Boolean) : [];
   const page = typeof sp.page === 'string' ? Math.max(1, parseInt(sp.page, 10)) : 1;
 
-  const [{ rows: txRows, total }, accounts, categories] = await Promise.all([
-    transactionsFiltered({ from, to, accountId, categoryId, kind, q, page, limit: PAGE_SIZE }),
-    listAccountsForSelector(),
-    listCategoriesForSelector(),
+  const [{ rows: txRows, total }, accounts, categories, availableTags] = await Promise.all([
+    transactionsFiltered(user.id, { from, to, accountId, categoryId, kind, q, tagIds, page, limit: PAGE_SIZE }),
+    listAccountsForSelector(user.id),
+    listCategoriesForSelector(user.id),
+    listTags(user.id),
   ]);
 
   const acctName = new Map(accounts.map((a) => [a.id, a.name]));
   const catName = new Map(categories.map((c) => [c.id, c.name]));
+  const tagMap = await tagsByTransactionIds(user.id, txRows.map((r) => r.id));
 
   const rows: TransactionRow[] = txRows.map((t) => ({
     id: t.id,
@@ -58,6 +65,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     toAccountName: t.toAccountId ? (acctName.get(t.toAccountId) ?? null) : null,
     note: t.note,
     occurredAt: t.occurredAt,
+    tags: tagMap.get(t.id) ?? [],
   }));
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -76,7 +84,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <TransactionFilters
           accounts={accounts}
           categories={categories.map((c) => ({ id: c.id, name: c.name, depth: c.depth }))}
-          current={{ from, to, accountId, categoryId, kind, q }}
+          availableTags={availableTags}
+          current={{ from, to, accountId, categoryId, kind, q, tagIds }}
         />
       </div>
       <TransactionTable rows={rows} emptyMessage="No transactions match these filters." />

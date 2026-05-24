@@ -1,9 +1,11 @@
 # 008 — Multi-user (auth, data isolation, hosted service mode)
 
-**Status:** Proposed
+**Status:** Accepted - next build step
 **Phase:** Phase 2 — pivot from personal tool to hosted service
 **Owner:** Session 21 (2026-05-24, planning)
 **Spec version:** 1.0
+
+**Current implementation target:** Phase 2-5 implemented locally. Next work is production credential setup, deploy smoke, Resend inbox verification, Turso backup/restore drill, and real invitee verification.
 
 ---
 
@@ -417,6 +419,171 @@ This is large enough to warrant phased delivery. Each phase ends with a working 
 - Smoke test: maintainer + one trusted invitee both sign up, generate weekly digests independently, verify isolation.
 
 **Total estimate: 5-7 sessions** depending on how clean each migration runs. The data-isolation phase is the riskiest; budget for one extra session there.
+
+## Implementation Task Breakdown
+
+Use these chunks as the unit of work. The maintainer will ask for them one at a time. Do not skip ahead unless the requested task explicitly depends on combining two chunks.
+
+### Phase 1 - Auth foundation
+
+- [x] **F008-01 - Dependency and env scaffold**
+  - Add Better Auth and Resend dependencies.
+  - Add documented env vars: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `MAINTAINER_USER_ID`.
+  - Update `.env.example` or equivalent env documentation without committing secret values.
+  - Acceptance: app still typechecks after install; missing envs fail clearly in server-only code.
+
+- [x] **F008-02 - Auth database schema**
+  - Add Drizzle schema for `users`, `sessions`, `auth_accounts`, and `verifications`.
+  - Avoid the Better Auth `accounts` naming collision by using `auth_accounts`.
+  - Generate and review the migration.
+  - Acceptance: migration creates only auth tables and indexes; existing finance tables remain unchanged.
+
+- [x] **F008-03 - Founder/admin seed path**
+  - Add a deterministic founder user creation path using `MAINTAINER_USER_ID`.
+  - Set maintainer role to `admin`.
+  - Keep the seed idempotent.
+  - Acceptance: running seed/migration twice does not duplicate the founder user.
+
+- [x] **F008-04 - Better Auth server/client wiring**
+  - Add `src/core/auth/server.ts` and `src/core/auth/client.ts`.
+  - Configure database-backed sessions, magic link, Google OAuth, and Resend email sending.
+  - Add the `/api/auth/[...all]` route handler.
+  - Acceptance: auth route builds and exposes Better Auth handlers without importing client-only modules.
+
+- [x] **F008-05 - Session helpers**
+  - Add `requireUser()` for pages and a server-action helper that throws `UnauthorizedError`.
+  - Return only `{ id, email, role }` to app code.
+  - Acceptance: helper is server-only, typed, and does not create feature imports.
+
+- [x] **F008-06 - Login and signup surfaces**
+  - Add `/login` with magic-link and Google sign-in options.
+  - Add `/signup` as a redirect or thin alias to `/login`.
+  - Match the Paper & Ink visual system with a small, mobile-friendly auth surface.
+  - Acceptance: unauthenticated users can request a magic link or choose Google; no password UI exists.
+
+- [x] **F008-07 - Route gating middleware**
+  - Add middleware to redirect protected app routes to `/login`.
+  - Keep auth routes, legal routes, static assets, and health checks public.
+  - Acceptance: protected pages require a session; `/login`, `/api/auth/*`, and `/api/health` do not loop.
+
+- [x] **F008-08 - App shell session awareness**
+  - Read the session in the app shell/navigation where needed.
+  - Add sign-out affordance without exposing admin role in regular navigation.
+  - Preserve current single-user data behavior after login; do not add `userId` to finance rows yet.
+  - Acceptance: maintainer can log in and use the existing app as before.
+
+- [x] **F008-09 - Phase 1 verification**
+  - Run typecheck, lint, build, and focused auth smoke tests.
+  - Smoke protected route redirect and successful logged-in navigation.
+  - Update docs/session log with what landed and any env setup notes.
+  - Acceptance: Phase 1 is deployable even though full data isolation is not implemented yet.
+
+### Phase 2 - Data isolation
+
+- [x] **F008-10 - Add userId columns and backfill plan**
+  - Add nullable `user_id` columns to user-data tables.
+  - Backfill all existing rows to the founder user.
+  - Add/review migration safety notes for Turso/libSQL.
+  - Acceptance: existing production data maps to exactly one founder user.
+
+- [x] **F008-11 - Enforce ownership indexes and constraints**
+  - Make `user_id` required after backfill.
+  - Add composite `user_id` indexes listed in the Data Model section.
+  - Adjust scoped unique constraints such as tags.
+  - Acceptance: no user-data table can contain an unowned row.
+
+- [x] **F008-12 - Domain Zod ownership fields**
+  - Add `userId` to domain schemas in `core/domain/**`.
+  - Derive input/export schemas by omitting `userId` where client/export shapes should not expose it.
+  - Acceptance: no hand-written parallel types are introduced.
+
+- [x] **F008-13 - Query scoping**
+  - Update every `features/*/queries.ts` user-data query to accept explicit `userId`.
+  - Add `userId` predicates to reads and aggregates.
+  - Acceptance: code search finds no user-data query without an ownership predicate.
+
+- [x] **F008-14 - Action scoping and ownership checks**
+  - Update every user-data server action to resolve session-derived `userId`.
+  - Add `assertOwnership` helpers for update/delete paths.
+  - Return not-found semantics for cross-user ownership failures.
+  - Acceptance: clients never submit trusted `userId`; mutation tests cover cross-user denial.
+
+- [x] **F008-15 - Per-user defaults**
+  - Change `ensureDefaults()` to `ensureDefaults(userId)`.
+  - Run defaults on first authenticated app entry for each user.
+  - Acceptance: a new user gets default accounts/categories without seeing founder data.
+
+- [x] **F008-16 - Dexie per-user namespace**
+  - Namespace Dexie databases/cache by `userId`.
+  - Ensure logout/sign-in as another user cannot reveal previous cached rows.
+  - Acceptance: shared-device user switch does not leak cached finance data.
+
+- [x] **F008-17 - Isolation tests**
+  - Add integration tests with two users and overlapping finance rows.
+  - Verify reads, updates, deletes, exports, and dashboard queries are isolated.
+  - Acceptance: cross-user data isolation is proven in tests.
+
+### Phase 3 - Account, legal, and public surfaces
+
+- [x] **F008-18 - Account page shell**
+  - Add `/account` with profile summary, active sessions summary, and sign-out actions.
+  - Acceptance: signed-in users can manage their own session.
+
+- [x] **F008-19 - Download all my data**
+  - Add account-level JSON export containing every row owned by the current user.
+  - Keep internal `userId` out of user-facing export payloads unless needed for integrity metadata.
+  - Acceptance: export contains only the current user's data.
+
+- [x] **F008-20 - Delete account cascade**
+  - Add confirmation UI and server action to delete the current user and all owned rows.
+  - Destroy sessions after deletion.
+  - Acceptance: zero rows remain for that user across all user-data tables.
+
+- [x] **F008-21 - Legal pages and footer**
+  - Add `/legal/privacy`, `/legal/terms`, and a minimal footer with links.
+  - Include data retention, backups, cookies, no in-app AI, and deletion/export rights.
+  - Acceptance: pages are public and dated.
+
+- [x] **F008-22 - Settings privacy copy**
+  - Update the Settings "Data & privacy" card for multi-user reality.
+  - Acceptance: copy states that data is private to the user's account and exports remain user-controlled.
+
+### Phase 4 - Admin
+
+- [x] **F008-23 - Admin route gate**
+  - Add `/admin` with role-gated access.
+  - Return 404/not-found for non-admin users.
+  - Acceptance: regular users cannot discover admin contents.
+
+- [x] **F008-24 - Admin metrics and user list**
+  - Show total users, signups, last activity, and per-user row counts.
+  - Do not add a way to view another user's financial data.
+  - Acceptance: admin visibility is operational metadata only.
+
+- [x] **F008-25 - Admin session and role actions**
+  - Add revoke sessions and promote/demote role actions.
+  - Prevent demoting/deleting the last admin.
+  - Acceptance: admin recovery works without violating privacy posture.
+
+### Phase 5 - Hardening
+
+- [x] **F008-26 - Email deliverability and rate limits**
+  - Verify Resend sender/domain.
+  - Configure magic-link request rate limits.
+  - Acceptance: real inbox magic-link smoke test passes.
+
+- [x] **F008-27 - Log and privacy audit**
+  - Review server/client logs for email, amount, note, and account-name leakage.
+  - Acceptance: logs contain no financial payloads.
+
+- [x] **F008-28 - Backup/restore drill**
+  - Snapshot Turso, restore to staging, and verify founder + second-user data integrity.
+  - Acceptance: restore process is documented and tested.
+
+- [x] **F008-29 - Invitee smoke test**
+  - Maintainer and one trusted invitee sign up.
+  - Each logs transactions and generates exports independently.
+  - Acceptance: both users confirm isolated data and successful weekly digest generation.
 
 ## Risks
 

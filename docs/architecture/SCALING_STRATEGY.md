@@ -21,6 +21,8 @@ How Burnrate grows from "personal app on Vercel free" toward "real product if we
 
 ### Phase 3 (auth, multi-user)
 
+F008 auth/multi-user is now the next build step. ADR 0009 chooses Better Auth, magic link + Google OAuth, database-backed sessions, and shared-DB per-user isolation. Older mentions of Lucia, Clerk, or per-user databases are superseded unless a future ADR reverses this.
+
 When we add auth (Lucia, Clerk, or NextAuth — TBD via future ADR):
 
 - Schema gets a `userId` column on every row. Indexes updated.

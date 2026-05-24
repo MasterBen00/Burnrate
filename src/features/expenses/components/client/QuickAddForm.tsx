@@ -15,6 +15,9 @@ import { invalidateSync } from '@/core/dexie/sync';
 import { formatMoneyDisplay, toMinorUnits } from '@/core/lib/money';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
 import { useSettingsStore } from '@/core/config/settings-store';
+import { TagPicker } from '@/features/tags/components/client/TagPicker';
+import { setTransactionTags } from '@/features/tags/actions';
+import type { Tag } from '@/core/domain/tag';
 
 const FormSchema = z
   .object({
@@ -81,6 +84,9 @@ type Props = {
   transactionId?: string;
   editInitialValues?: EditInitialValues;
   recurringRules?: QuickAddRecurringRule[];
+  userId: string;
+  availableTags?: Tag[];
+  initialTagIds?: string[];
 };
 
 export function QuickAddForm({
@@ -93,6 +99,9 @@ export function QuickAddForm({
   transactionId,
   editInitialValues,
   recurringRules = [],
+  userId,
+  availableTags = [],
+  initialTagIds = [],
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -160,6 +169,8 @@ export function QuickAddForm({
     if (lastCat && categoryIds.has(lastCat)) setValue('categoryId', lastCat);
   }, [mode, accountById, categoryIds, settingsDefaultAccountId, setValue]);
 
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>(initialTagIds);
+
   const kind = watch('kind');
   const accountId = watch('accountId');
   const sourceRuleId = watch('sourceRuleId');
@@ -193,10 +204,15 @@ export function QuickAddForm({
             timezone: DEFAULT_TIMEZONE,
             sourceRuleId: stampedSourceRuleId,
           });
+          try {
+            await setTransactionTags({ transactionId, tagIds: selectedTagIds });
+          } catch {
+            // tag attach failure shouldn't block the update path
+          }
           invalidateSync();
           router.push('/transactions');
         } else {
-          await enqueueCreate({
+          const createdRow = await enqueueCreate({
             kind: storedKind,
             amount: amountMinor,
             currency,
@@ -207,7 +223,15 @@ export function QuickAddForm({
             occurredAt,
             timezone: DEFAULT_TIMEZONE,
             sourceRuleId: stampedSourceRuleId,
-          });
+          }, userId);
+          if (selectedTagIds.length > 0 && createdRow.id) {
+            try {
+              await setTransactionTags({ transactionId: createdRow.id, tagIds: selectedTagIds });
+            } catch {
+              // Tag attach failure shouldn't block the create — the transaction is saved
+            }
+          }
+          setSelectedTagIds([]);
           invalidateSync();
           router.refresh();
           if (typeof window !== 'undefined') {
@@ -369,6 +393,18 @@ export function QuickAddForm({
           </Label>
           <Input id="note" placeholder="e.g. Iftar with family" {...register('note')} />
         </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="flex items-center gap-1.5">
+          <span>Tags</span>
+          <span className="text-[9px] normal-case tracking-normal text-fg-subtle">optional</span>
+        </Label>
+        <TagPicker
+          availableTags={availableTags}
+          selectedIds={selectedTagIds}
+          onChange={setSelectedTagIds}
+        />
       </div>
 
       <div className="flex items-center gap-3">

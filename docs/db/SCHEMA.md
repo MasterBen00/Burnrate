@@ -2,6 +2,8 @@
 
 The canonical schema. Source of truth is `src/core/db/schema.ts` — but if these ever diverge, **this doc is wrong**. The code is authoritative once written. Keep them in sync via the Session End protocol.
 
+**F008 schema pivot implemented:** auth tables live in `0001_lovely_wrecker.sql`; ownership columns, founder backfill SQL, and composite user indexes live in `0002_fancy_felicia_hardy.sql`. App code treats `user_id` as required and derives it from the authenticated session only.
+
 ---
 
 ## ER overview (mermaid)
@@ -20,6 +22,77 @@ erDiagram
 ---
 
 ## Tables
+
+### `users`
+
+Auth user table. Created for F008 hosted multi-user mode.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text PK | canonical user identifier |
+| email | text NOT NULL UNIQUE | sign-in email |
+| emailVerified | integer NOT NULL DEFAULT false | boolean |
+| name | text NULL | profile/display name |
+| image | text NULL | avatar URL from OAuth |
+| role | text NOT NULL DEFAULT 'user' | `user` `admin` |
+| createdAt | integer NOT NULL | timestamp |
+| updatedAt | integer NOT NULL | timestamp |
+
+Indexes: unique `(email)`, `(role)`.
+
+### `sessions`
+
+Database-backed Better Auth sessions.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text PK |
+| userId | text NOT NULL FK -> users(id) ON DELETE CASCADE |
+| expiresAt | integer NOT NULL | timestamp |
+| token | text NOT NULL UNIQUE |
+| ipAddress | text NULL |
+| userAgent | text NULL |
+| createdAt | integer NOT NULL | timestamp |
+| updatedAt | integer NOT NULL | timestamp |
+
+Indexes: `(userId)`, unique `(token)`, `(expiresAt)`.
+
+### `auth_accounts`
+
+OAuth / provider identity links. Named `auth_accounts` to avoid colliding with Burnrate's financial `accounts` table.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text PK |
+| userId | text NOT NULL FK -> users(id) ON DELETE CASCADE |
+| providerId | text NOT NULL | e.g. `google` |
+| accountId | text NOT NULL | provider's user/account id |
+| accessToken | text NULL |
+| refreshToken | text NULL |
+| idToken | text NULL |
+| accessTokenExpiresAt | integer NULL | timestamp |
+| refreshTokenExpiresAt | integer NULL | timestamp |
+| scope | text NULL |
+| password | text NULL | unused for F008 passwordless launch |
+| createdAt | integer NOT NULL | timestamp |
+| updatedAt | integer NOT NULL | timestamp |
+
+Indexes: `(userId)`, unique `(providerId, accountId)`.
+
+### `verifications`
+
+Magic-link verification tokens.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | text PK |
+| identifier | text NOT NULL | email |
+| value | text NOT NULL UNIQUE | token |
+| expiresAt | integer NOT NULL | timestamp |
+| createdAt | integer NOT NULL | timestamp |
+| updatedAt | integer NOT NULL | timestamp |
+
+Indexes: `(identifier)`, unique `(value)`, `(expiresAt)`.
 
 ### `accounts`
 

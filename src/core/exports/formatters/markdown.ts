@@ -52,7 +52,7 @@ export function formatMarkdown(bundle: AnalysisBundle, options: MarkdownOptions)
     { num: 5, build: () => section5TopTransactions(bundle) },
     { num: 6, build: () => section6Cashflow(bundle) },
     { num: 7, build: () => section7Recurring(bundle) },
-    { num: 8, build: () => section8Anomalies() },
+    { num: 8, build: () => section8Anomalies(bundle) },
     { num: 9, build: () => section9Behavioral() },
     { num: 10, build: () => section10RawTransactions(bundle) },
     { num: 11, build: () => section11Prompts(bundle, opts.intent) },
@@ -270,8 +270,25 @@ function section7Recurring(bundle: AnalysisBundle): string {
     `> ${activeCount} active rule(s) · ${formatMoneyExport(monthlyExpected, bundle.meta.currency)} / month expected · ${formatMoneyExport(actual, bundle.meta.currency)} actual this period (${formatDelta(variance, bundle.meta.currency)}).`,
   ].join('\n');
 }
-function section8Anomalies(): string {
-  return '## 8. Anomalies\n\n_No findings in this period._ _(MVP — anomaly detection ships Phase 2.)_';
+function section8Anomalies(bundle: AnalysisBundle): string {
+  if (bundle.anomalies.length === 0) {
+    return '## 8. Anomalies\n\n_No anomalies detected._';
+  }
+  const rows = bundle.anomalies.map((a) => {
+    const dateOnly = formatDateOnly(a.date);
+    const amt = formatMoneyExport(a.amount, a.currency);
+    const cat = a.category ?? 'uncategorized';
+    const note = a.note ? a.note.replace(/\|/g, '/') : '—';
+    const tag = a.reason === 'spike' ? 'spike' : 'unfamiliar';
+    return `| ${dateOnly} | ${tag} | ${amt} | ${cat} | ${note} | ${a.detail} |`;
+  });
+  return [
+    '## 8. Anomalies',
+    '',
+    '| Date | Type | Amount | Category | Note | Detail |',
+    '|---|---|---:|---|---|---|',
+    ...rows,
+  ].join('\n');
 }
 function section9Behavioral(): string {
   return '## 9. Behavioral Signals\n\n_No findings in this period._ _(MVP — behavioral analyzers ship Phase 3.)_';
@@ -285,7 +302,7 @@ function section10RawTransactions(bundle: AnalysisBundle): string {
     '## 10. Raw Transactions',
     '',
     '```',
-    'date|time|amount|currency|kind|category|account|note',
+    'date|time|amount|currency|kind|category|account|note|tags',
     ...bundle.rawTransactions.map((t) => rawRow(t, bundle)),
     '```',
   ];
@@ -313,8 +330,17 @@ function section11Prompts(bundle: AnalysisBundle, intent: PromptIntent): string 
 
 // ---------- Row helpers ----------
 
+function tagsSuffix(bundle: AnalysisBundle, txId: string): string {
+  const tags = bundle.tagsByTransactionId[txId] ?? [];
+  if (tags.length === 0) return '';
+  return ' ' + tags.map((t) => `#${t.replace(/\s+/g, '_')}`).join(' ');
+}
+
 function txRow(t: Transaction, bundle: AnalysisBundle): string {
-  return `| ${formatDateOnly(t.occurredAt)} | ${formatMoneyExport(t.amount, t.currency)} | ${nameFor(t.categoryId, bundle, 'categories')} | ${nameFor(t.accountId, bundle, 'accounts')} | ${(t.note ?? '').replace(/\|/g, '\\|')} |`;
+  const note = (t.note ?? '').replace(/\|/g, '\\|');
+  const tagPart = tagsSuffix(bundle, t.id);
+  const noteCell = (note + tagPart).trim() || '—';
+  return `| ${formatDateOnly(t.occurredAt)} | ${formatMoneyExport(t.amount, t.currency)} | ${nameFor(t.categoryId, bundle, 'categories')} | ${nameFor(t.accountId, bundle, 'accounts')} | ${noteCell} |`;
 }
 
 function rawRow(t: Transaction, bundle: AnalysisBundle): string {
@@ -322,7 +348,9 @@ function rawRow(t: Transaction, bundle: AnalysisBundle): string {
   const time = t.occurredAt.slice(11, 16);
   const category = nameFor(t.categoryId, bundle, 'categories');
   const account = nameFor(t.accountId, bundle, 'accounts');
-  return `${date}|${time}|${t.amount}|${t.currency}|${t.kind}|${category}|${account}|${(t.note ?? '').replace(/[|\n]/g, ' ')}`;
+  const note = (t.note ?? '').replace(/[|\n]/g, ' ');
+  const tags = (bundle.tagsByTransactionId[t.id] ?? []).join(',');
+  return `${date}|${time}|${t.amount}|${t.currency}|${t.kind}|${category}|${account}|${note}|${tags}`;
 }
 
 function nameFor(id: string | null, bundle: AnalysisBundle, kind: 'categories' | 'accounts'): string {

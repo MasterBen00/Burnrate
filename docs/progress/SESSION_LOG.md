@@ -8,6 +8,12 @@ YYYY-MM-DD - <task> - <one-sentence outcome>
 
 ---
 
+- 2026-05-24 - Session 21 auth planning pivot - Docs now mark F008 multi-user/auth as the next build step, with Better Auth ADR 0009 and ownership rules surfaced in bootstrap/architecture docs.
+- 2026-05-24 - F008 task breakdown - Multi-user/auth spec now has F008-01 through F008-29 implementation chunks for one-by-one execution.
+- 2026-05-24 - F008-01 dependency/env scaffold - Installed Better Auth and Resend, upgraded Drizzle tooling for adapter compatibility, added server-only auth env validation, and documented required auth env vars.
+- 2026-05-24 - F008-02/F008-03 auth schema and founder seed - Added auth Drizzle tables + migration and an idempotent maintainer admin seed path.
+- 2026-05-24 - F008-04 through F008-09 auth foundation - Wired Better Auth, magic-link/Google login, auth route, session helpers, middleware gating, NavBar sign-out, and Phase 1 verification.
+- 2026-05-24 - F008 Phase 2-5 multi-user completion - Added ownership schema/migration, scoped queries/actions/pages, per-user defaults/cache guard, account export/delete/session controls, legal pages/footer, admin metadata/actions, magic-link rate limiting, and full local verification.
 - 2026-05-24 - Session 20 production deploy - Burnrate deployed to Vercel against Turso production database; all 10 routes smoke-tested live. Post-deploy observation window (criteria 4 + 5) starts today, ends 2026-06-23.
 - 2026-05-24 - Session 19 polish + projection + weekly digest - Sparklines on KPI cards, top-tx magnitude bars, first-run welcome, settings/accounts polish, Quick Add success microinteraction, savings-rate overflow guard, dashboard custom-range crash fix, native date input dark mode, weekly-digest export format, forward balance projection analyzer + chart + 10 tests.
 - 2026-05-23 - Next.js learning guide - Expanded the from-scratch guide into a comprehensive 60-section Next.js learning path with a React bridge, feature walkthrough, and professional decision trees.

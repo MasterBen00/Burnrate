@@ -13,6 +13,7 @@ export const SyncStatusSchema = z.enum(['local', 'pending', 'synced', 'error']);
  */
 export const TransactionSchema = z.object({
   id: z.string().min(1),
+  userId: z.string().min(1),
   kind: TransactionKindSchema,
   amount: z.number().int().positive(), // minor units
   currency: z.string().length(3),
@@ -32,6 +33,7 @@ export const TransactionSchema = z.object({
 });
 
 export type Transaction = z.infer<typeof TransactionSchema>;
+export const TransactionExportSchema = TransactionSchema.omit({ userId: true });
 
 // Account schema lives here too — kept lean and re-exported alongside Transaction
 // so the Dexie client can import a single module for both.

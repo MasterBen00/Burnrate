@@ -6,6 +6,8 @@
 
 ## Vision
 
+**Current product direction:** F008 multi-user/auth. Burnrate is live for the maintainer, and the next step is making the same hosted instance safe for friends/family through authentication, per-user data isolation, account deletion/export, legal pages, and minimal admin tooling.
+
 A calm, mobile-first, offline-capable spending tracker whose primary output is **AI-ready financial exports**. The app does not run AI. It produces structured artifacts (Markdown, JSON, PDF) that a user pastes into ChatGPT, Claude, or Gemini for analysis. The app's job is to capture clean financial signal; the LLM's job is to interpret it.
 
 ## Primary goals
@@ -20,7 +22,7 @@ A calm, mobile-first, offline-capable spending tracker whose primary output is *
 
 - Accounting / double-entry bookkeeping.
 - Tax reporting.
-- Multi-user collaboration.
+- Multi-user collaboration / shared household budgets. F008 adds separate authenticated users with isolated data, not shared data scopes.
 - Investment tracking, stocks, crypto portfolio analysis.
 - In-app AI inference, on-device LLMs, automated insights.
 - Enterprise dashboards or finance-team workflows.
@@ -31,7 +33,7 @@ Like Linear meets a modern fintech dashboard. Minimal. Fast. Friction-free. Mobi
 
 ## Who is it for
 
-A single user (the maintainer) initially, with architecture extensible to authenticated multi-user later. Design assumes: solo developer, mobile-primary usage, Bangladesh-localized financial habits (BDT default, bKash/Nagad wallet awareness) — but not BDT-only. Multi-currency is supported from day one.
+Initially the maintainer, then trusted friends/family using the same hosted instance with strict per-user isolation. Design assumes: solo developer, mobile-primary usage, Bangladesh-localized financial habits (BDT default, bKash/Nagad wallet awareness) — but not BDT-only. Multi-currency is supported from day one.
 
 ## Why now
 

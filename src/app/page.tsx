@@ -6,27 +6,40 @@ import { RecentTransactions } from '@/features/expenses/components/server/Recent
 import { listAccountsForSelector } from '@/features/accounts/queries';
 import { listCategoriesForSelector } from '@/features/categories/queries';
 import { listRecurringRulesForSelector } from '@/features/recurring/queries';
-import { APP_NAME } from '@/core/config/constants';
 import { NavBar } from '@/app/_components/NavBar';
+import { OnboardingProvider } from '@/app/_components/OnboardingProvider';
+import { requireUser } from '@/core/auth/session';
+import { listTags } from '@/features/tags/queries';
 
 export const dynamic = 'force-dynamic';
 
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 5) return 'Still up';
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export default async function HomePage() {
-  const { firstAccountId, firstCategoryId } = await ensureDefaults();
+  const user = await requireUser();
+  const { firstAccountId, firstCategoryId } = await ensureDefaults(user.id);
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [accounts, categories, recurringRules] = await Promise.all([
-    listAccountsForSelector(),
-    listCategoriesForSelector(),
-    listRecurringRulesForSelector(),
+  const [accounts, categories, recurringRules, availableTags] = await Promise.all([
+    listAccountsForSelector(user.id),
+    listCategoriesForSelector(user.id),
+    listRecurringRulesForSelector(user.id),
+    listTags(user.id),
   ]);
 
   return (
     <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
+      <OnboardingProvider />
 
       <header className="mb-6 space-y-1 md:mb-8">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          {APP_NAME} | v0.1.0
+          {greeting()}{user.email ? `, ${user.email.split('@')[0]}` : ''}
         </p>
         <h1 className="text-2xl font-semibold text-foreground md:text-3xl">Quick add</h1>
         <p className="hidden text-sm text-muted-foreground md:block">
@@ -47,6 +60,8 @@ export default async function HomePage() {
               defaultCategoryId={firstCategoryId}
               initialDate={todayIso}
               recurringRules={recurringRules}
+              userId={user.id}
+              availableTags={availableTags}
             />
           </CardContent>
         </Card>
@@ -57,7 +72,7 @@ export default async function HomePage() {
             <p className="text-xs text-muted-foreground">Last 20</p>
           </div>
           <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
-            <RecentTransactions />
+            <RecentTransactions userId={user.id} />
           </Suspense>
         </section>
       </div>

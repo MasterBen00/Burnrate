@@ -3,12 +3,19 @@
 _Single source of truth for what exists and what's next. Update at every Session End._
 
 **Last updated:** 2026-05-24
-**Updated by:** Session 20 - Production deploy to Vercel + Turso. **Burnrate is LIVE. All routes smoke-tested on the deployed instance.** Now in post-deploy mode: features prioritized by real-world usage signal.
+**Updated by:** Session 21 continuation - F008 Phase 2-5 local implementation complete. **Next step is production auth deploy + external invite verification.**
 
 ---
 
 ## Completed
-
+- [x] **F008 Phase 2-5 multi-user/auth completion (Session 21 continuation).**
+  - Added user ownership columns and composite indexes across finance/user-data tables, with migration `drizzle/0002_fancy_felicia_hardy.sql` and founder-data backfill fallback in `ensureFounderUser()`.
+  - Updated domain Zod schemas with `userId`, scoped every feature query/action/page by authenticated ownership, and added `assertOwnership()` with not-found semantics.
+  - Changed defaults to seed per user, guarded Dexie cache/outbox on user switches, and kept export/analyzer layers user-agnostic with already-scoped input.
+  - Added `/account` with profile/session controls, download-all-my-data JSON, sign-out-everywhere, and account deletion cascade.
+  - Added `/legal/privacy`, `/legal/terms`, a footer, Settings privacy copy, `/admin` role gate, admin metrics/user list, session revocation, and promote/demote actions with last-admin protection.
+  - Configured Better Auth magic-link rate limiting and documented Resend, log audit, backup/restore, and invitee smoke hardening steps.
+  - Verification: `npm run typecheck`, `npm run test` (97 passing), `npm run lint` (existing warnings only), `npm run build`, and temp SQLite migration smoke all pass.
 - [x] **Production deploy — Vercel + Turso (Session 20).**
   - Branch merged to `master`; Vercel project provisioned with `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` env vars.
   - Turso production database created and migrated via `drizzle-kit migrate`.
@@ -139,7 +146,7 @@ _Single source of truth for what exists and what's next. Update at every Session
 
 ## In Progress
 
-_(none)_
+_(empty)_
 
 ## Blocked
 
@@ -160,6 +167,11 @@ _(none)_
 
 ## Next Recommended Step
 
+**Deploy and externally verify F008.** Local Phase 2-5 implementation is complete. Next session should configure real production auth env vars, verify the Resend sender/domain, run the Turso backup/restore drill on staging, deploy, and complete a maintainer + trusted invitee smoke test for signup, row isolation, account export, and weekly digest generation.
+
+After the invite smoke passes, return to post-deploy observation and pick the next finance feature from the backlog.
+### Superseded post-deploy triage note
+
 **Use the app daily and let the backlog reshuffle from real signal.** Now that Burnrate is live, the next feature should be picked by what actually friction-blocks the maintainer in week one of real use, not by a-priori bets. Specifically:
 
 1. **Log transactions every day for at least a week** — exercise the offline writes path, the recurring rule trigger flow, the period selector, and the exports preview against real data, not seeds.
@@ -174,6 +186,7 @@ See `docs/planning/TASKS.md` for the full backlog. `docs/deployment/VERCEL.md` a
 
 ## Known Issues
 
+- **F008 ownership migration uses nullable `user_id` at the physical SQLite layer.** libSQL cannot safely `ALTER TABLE ADD COLUMN user_id TEXT NOT NULL` on populated tables without a table rebuild. The app schema/types treat `userId` as required, migrations backfill existing rows, and `ensureFounderUser()` backfills any remaining null founder rows. A future strictness pass can rebuild tables to enforce DB-level NOT NULL.
 - **No drag-to-reorder.**
 - **Anomaly / behavioral sections in exports are placeholders** ("No findings"). Real detection is Phase 2/3 per spec.
 - **Export pipeline fetches ALL transactions** to compute runway against full history. Move to a SQL aggregate if `BUDGETS.md` thresholds tighten.

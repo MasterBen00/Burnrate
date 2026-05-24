@@ -3,6 +3,7 @@ import { Pencil } from 'lucide-react';
 import { toMajorUnits } from '@/core/lib/money';
 import { DeleteTransactionButton } from '@/features/expenses/components/client/DeleteTransactionButton';
 import { type TransactionKindSchema } from '@/core/domain/transaction';
+import type { Tag } from '@/core/domain/tag';
 import type { z } from 'zod';
 
 type TransactionKind = z.infer<typeof TransactionKindSchema>;
@@ -17,6 +18,7 @@ export type TransactionRow = {
   toAccountName: string | null;
   note: string | null;
   occurredAt: string;
+  tags?: Tag[];
 };
 
 type Props = {
@@ -60,6 +62,23 @@ export function TransactionTable({ rows, emptyMessage, showFilters: _showFilters
                   {row.note && (
                     <p className="truncate text-xs text-muted-foreground">{row.note}</p>
                   )}
+                  {row.tags && row.tags.length > 0 ? (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {row.tags.map((tag) => (
+                        <span
+                          key={tag.id}
+                          className="inline-flex items-center gap-1 rounded-full bg-bg-elev-2 px-1.5 py-0.5 text-[10px] text-fg-muted"
+                        >
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: tag.color ?? '#94a3b8' }}
+                            aria-hidden
+                          />
+                          {tag.name}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
                 <p
                   className={`numeric shrink-0 text-sm tabular-nums ${amountColorMap[row.kind] ?? 'text-foreground'}`}
@@ -111,6 +130,23 @@ export function TransactionTable({ rows, emptyMessage, showFilters: _showFilters
                   <td className="px-4 py-3 align-top">
                     <span>{description}</span>
                     {row.note && <span className="text-muted-foreground"> / {row.note}</span>}
+                    {row.tags && row.tags.length > 0 ? (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {row.tags.map((tag) => (
+                          <span
+                            key={tag.id}
+                            className="inline-flex items-center gap-1 rounded-full bg-bg-elev-2 px-1.5 py-0.5 text-[10px] text-fg-muted"
+                          >
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: tag.color ?? '#94a3b8' }}
+                              aria-hidden
+                            />
+                            {tag.name}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
                   </td>
                   <td className={`numeric px-4 py-3 align-top ${amountColorMap[row.kind] ?? 'text-foreground'}`}>
                     {row.currency} {major.toFixed(2)}

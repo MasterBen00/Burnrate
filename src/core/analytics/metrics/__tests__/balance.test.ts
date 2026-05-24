@@ -5,6 +5,7 @@ import type { BalanceContributingTx } from '../balance';
 
 const acct = (overrides: Partial<Account> = {}): Account => ({
   id: 'A',
+  userId: 'user-1',
   name: 'Acct',
   type: 'cash',
   currency: 'BDT',

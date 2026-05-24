@@ -21,8 +21,8 @@ function makeOutboxRow(op: 'create' | 'update' | 'delete', payload: unknown) {
   };
 }
 
-export async function enqueueCreate(input: CreateTransactionInput): Promise<Transaction> {
-  const row: Transaction = { ...buildTransactionRow(input), syncStatus: 'pending' };
+export async function enqueueCreate(input: CreateTransactionInput, userId: string): Promise<Transaction> {
+  const row: Transaction = { ...buildTransactionRow(input, userId), syncStatus: 'pending' };
   await db.transactions.put(row);
   await db.outbox.add(makeOutboxRow('create', row));
   return row;

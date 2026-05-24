@@ -7,10 +7,11 @@ import { nowIso } from '@/core/lib/dates';
  * Pure helpers. No I/O. Testable as plain functions.
  */
 
-export function buildCategoryRow(input: CreateCategoryInput): Category {
+export function buildCategoryRow(input: CreateCategoryInput, userId: string): Category {
   const now = nowIso();
   return {
     id: uuidv7(),
+    userId,
     name: input.name,
     parentId: input.parentId ?? null,
     nature: input.nature,

@@ -5,6 +5,7 @@ export const CategoryNatureSchema = z.enum(CATEGORY_NATURES);
 
 export const CategorySchema = z.object({
   id: z.string().min(1),
+  userId: z.string().min(1),
   name: z.string().min(1).max(80),
   parentId: z.string().min(1).nullable(),
   nature: CategoryNatureSchema,
@@ -17,6 +18,7 @@ export const CategorySchema = z.object({
 });
 
 export type Category = z.infer<typeof CategorySchema>;
+export const CategoryExportSchema = CategorySchema.omit({ userId: true });
 
 // Tree shape for hierarchical reads.
 export type CategoryNode = Category & { children: CategoryNode[] };

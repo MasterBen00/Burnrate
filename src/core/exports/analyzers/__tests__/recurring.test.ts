@@ -9,6 +9,7 @@ import type { Transaction } from '@/core/domain/transaction';
 
 const baseRule: RecurringRule = {
   id: 'r1',
+  userId: 'user-1',
   label: 'Test',
   amount: 1000,
   currency: 'BDT',
@@ -100,6 +101,7 @@ describe('expectedOccurrencesInRange', () => {
 });
 
 const tx = (overrides: Partial<Transaction> & Pick<Transaction, 'id'>): Transaction => ({
+  userId: 'user-1',
   kind: 'recurring_instance',
   amount: 1000,
   currency: 'BDT',

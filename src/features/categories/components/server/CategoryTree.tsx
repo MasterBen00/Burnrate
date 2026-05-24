@@ -1,10 +1,19 @@
 import { Tag } from 'lucide-react';
-import { CategoryCard } from '@/features/categories/components/client/CategoryCard';
+import { CategoryCard, type CategoryBudgetSummary } from '@/features/categories/components/client/CategoryCard';
 import { listCategoryTree } from '@/features/categories/queries';
+import { listBudgets } from '@/features/budgets/queries';
+import { DEFAULT_CURRENCY } from '@/core/config/constants';
 
-export async function CategoryTree({ includeArchived = false }: { includeArchived?: boolean }) {
-  const roots = await listCategoryTree(includeArchived);
+export async function CategoryTree({ userId, includeArchived = false }: { userId: string; includeArchived?: boolean }) {
+  const [roots, budgets] = await Promise.all([
+    listCategoryTree(userId, includeArchived),
+    listBudgets(userId),
+  ]);
   const rootOptions = roots.map((root) => ({ id: root.id, name: root.name }));
+  const budgetByCategoryId: Record<string, CategoryBudgetSummary | undefined> = {};
+  for (const b of budgets) {
+    budgetByCategoryId[b.categoryId] = { amount: b.amount, currency: b.currency };
+  }
 
   if (roots.length === 0) {
     return (
@@ -28,7 +37,13 @@ export async function CategoryTree({ includeArchived = false }: { includeArchive
   return (
     <ul className="grid gap-2">
       {roots.map((root) => (
-        <CategoryCard key={root.id} category={root} rootOptions={rootOptions} />
+        <CategoryCard
+          key={root.id}
+          category={root}
+          rootOptions={rootOptions}
+          budgetByCategoryId={budgetByCategoryId}
+          defaultCurrency={DEFAULT_CURRENCY}
+        />
       ))}
     </ul>
   );

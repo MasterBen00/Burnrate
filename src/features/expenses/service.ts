@@ -6,10 +6,11 @@ import { nowIso } from '@/core/lib/dates';
  * Pure helpers. No I/O. Tested as plain functions.
  */
 
-export function buildTransactionRow(input: CreateTransactionInput): Transaction {
+export function buildTransactionRow(input: CreateTransactionInput, userId: string): Transaction {
   const now = nowIso();
   return {
     id: uuidv7(),
+    userId,
     kind: input.kind,
     amount: input.amount,
     currency: input.currency,

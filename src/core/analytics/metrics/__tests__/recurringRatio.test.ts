@@ -5,6 +5,7 @@ import type { Transaction } from '@/core/domain/transaction';
 const range = { start: '2026-05-01T00:00:00.000Z', end: '2026-05-31T23:59:59.999Z' };
 
 const tx = (overrides: Partial<Transaction> & Pick<Transaction, 'id'>): Transaction => ({
+  userId: 'user-1',
   kind: 'expense',
   amount: 1000,
   currency: 'BDT',

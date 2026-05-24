@@ -1,5 +1,7 @@
 # Roadmap
 
+**Current roadmap override:** F008 auth/multi-user is the next build step. Use Better Auth with magic link + Google OAuth, shared DB per-user isolation, account/legal/admin surfaces. Ignore older roadmap mentions of Lucia or Clerk.
+
 Phases are scope buckets, not timelines. A phase ships when its acceptance criteria pass.
 
 ---

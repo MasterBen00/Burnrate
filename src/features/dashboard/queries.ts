@@ -1,5 +1,5 @@
 import 'server-only';
-import { isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '@/core/db/client';
 import { accounts, categories, recurringRules, transactions } from '@/core/db/schema';
 import { TransactionSchema, type Transaction } from '@/core/domain/transaction';
@@ -21,11 +21,11 @@ import { rangeLastNDays, type DateRange } from '@/core/lib/dates';
  *
  * Validation: every row is Zod-parsed on the way out (per ADR-0002).
  */
-export async function loadDashboard(range: DateRange): Promise<DashboardData> {
+export async function loadDashboard(userId: string, range: DateRange): Promise<DashboardData> {
   const [txRows, accountRows, categoryRows] = await Promise.all([
-    db.select().from(transactions),
-    db.select().from(accounts).where(isNull(accounts.archivedAt)),
-    db.select().from(categories),
+    db.select().from(transactions).where(eq(transactions.userId, userId)),
+    db.select().from(accounts).where(and(eq(accounts.userId, userId), isNull(accounts.archivedAt))),
+    db.select().from(categories).where(eq(categories.userId, userId)),
   ]);
 
   const tx: Transaction[] = txRows.map((r) => TransactionSchema.parse(r));
@@ -39,11 +39,11 @@ export async function loadDashboard(range: DateRange): Promise<DashboardData> {
  * Forward-looking balance projection. Uses observed net flow over the last 30
  * days as the baseline, then layers active recurring rule fires on top.
  */
-export async function loadProjection(todayIso: string, horizonDays = 90): Promise<ProjectionResult> {
+export async function loadProjection(userId: string, todayIso: string, horizonDays = 90): Promise<ProjectionResult> {
   const [txRows, accountRows, ruleRows] = await Promise.all([
-    db.select().from(transactions),
-    db.select().from(accounts).where(isNull(accounts.archivedAt)),
-    db.select().from(recurringRules),
+    db.select().from(transactions).where(eq(transactions.userId, userId)),
+    db.select().from(accounts).where(and(eq(accounts.userId, userId), isNull(accounts.archivedAt))),
+    db.select().from(recurringRules).where(eq(recurringRules.userId, userId)),
   ]);
 
   const tx: Transaction[] = txRows.map((r) => TransactionSchema.parse(r));

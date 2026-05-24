@@ -6,12 +6,14 @@ Specific migration paths we will use if the future demands them. Each is documen
 
 ## Migration 1 — Adding auth
 
+**Status:** Active next step as F008. ADR 0009 chooses Better Auth, magic link + Google OAuth, database-backed sessions, and shared-DB per-user isolation.
+
 **Trigger:** sharing the app with anyone else, or installing on multiple devices.
 
 **Steps:**
 
-1. Pick an auth provider in a new ADR. Default candidates: Lucia (full control, self-hosted sessions), Clerk (zero infra, paid past free tier), NextAuth/Auth.js (Vercel-native, mature).
-2. Add `users` table; add `userId` column to every existing table.
+1. Use Better Auth per ADR 0009. Configure auth account identity table as `auth_accounts` to avoid colliding with financial `accounts`.
+2. Add `users`, `sessions`, `auth_accounts`, and `verifications`; add `userId` column to every existing user-data table in Phase 2.
 3. Backfill: existing rows get the maintainer's `userId`. One-shot migration.
 4. Add server-side middleware that injects `userId` into every query.
 5. Write cross-user isolation tests.

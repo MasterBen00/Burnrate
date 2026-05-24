@@ -72,6 +72,7 @@ export const HistoryFiltersSchema = z.object({
   categoryId: z.string().optional(),
   kind: z.enum(['expense', 'income', 'transfer', '']).optional(),
   q: z.string().optional(),
+  tagIds: z.array(z.string()).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
