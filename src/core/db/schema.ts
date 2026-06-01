@@ -11,6 +11,7 @@ export const users = sqliteTable(
     name: text('name'),
     image: text('image'),
     role: text('role', { enum: ['user', 'admin'] }).notNull().default('user'),
+    weeklyDigestEnabled: integer('weekly_digest_enabled', { mode: 'boolean' }).notNull().default(true),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
   },

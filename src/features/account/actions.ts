@@ -35,6 +35,16 @@ const UpdateProfileInputSchema = z.object({
 
 export type UpdateProfileInput = z.infer<typeof UpdateProfileInputSchema>;
 
+export async function setWeeklyDigest(enabled: boolean): Promise<void> {
+  const user = await requireActionUser();
+  const value = z.boolean().parse(enabled);
+  await db
+    .update(users)
+    .set({ weeklyDigestEnabled: value, updatedAt: new Date() })
+    .where(eq(users.id, user.id));
+  revalidatePath('/account');
+}
+
 export async function updateMyProfile(input: UpdateProfileInput): Promise<void> {
   const user = await requireActionUser();
   const parsed = UpdateProfileInputSchema.parse(input);

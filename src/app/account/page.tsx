@@ -8,6 +8,7 @@ import { db } from '@/core/db/client';
 import { sessions, users } from '@/core/db/schema';
 import { AccountActions } from '@/features/account/components/AccountActions';
 import { DangerZone } from '@/features/account/components/DangerZone';
+import { DigestPreference } from '@/features/account/components/DigestPreference';
 import { ProfileEditor } from '@/features/account/components/ProfileEditor';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,15 @@ export default async function AccountPage() {
               initialImage={profile?.image ?? null}
               emailVerified={Boolean(profile?.emailVerified)}
             />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Notifications</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm">
+            <DigestPreference initialEnabled={profile?.weeklyDigestEnabled ?? true} />
           </CardContent>
         </Card>
 

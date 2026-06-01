@@ -12,6 +12,7 @@ import {
   formatWeeklyDigest,
   type DigestBudgetAlert,
 } from '@/core/exports/formatters/weeklyDigest';
+import { renderWeeklyDigestEmail } from '@/core/email/weeklyDigest';
 import { DEFAULT_CURRENCY, DEFAULT_TIMEZONE } from '@/core/config/constants';
 import { nowIso } from '@/core/lib/dates';
 import { tagsByTransactionIds } from '@/features/tags/queries';
@@ -45,7 +46,10 @@ export async function GET(request: Request) {
   const rangeStart = sevenDaysAgoIso;
   const rangeEnd = new Date().toISOString();
 
-  const userRows = await db.select({ id: users.id, email: users.email, name: users.name }).from(users);
+  const userRows = await db
+    .select({ id: users.id, email: users.email, name: users.name })
+    .from(users)
+    .where(eq(users.weeklyDigestEnabled, true));
 
   const results: SendResult[] = [];
 
@@ -114,12 +118,15 @@ export async function GET(request: Request) {
       upcomingBills: bills,
     });
 
+    const { html, text } = renderWeeklyDigestEmail(digest.content);
+
     try {
       await resend.emails.send({
         from: resendFrom,
         to: user.email,
         subject: 'Your Burnrate weekly digest',
-        text: digest.content,
+        html,
+        text,
       });
       results.push({ email: user.email, status: 'sent' });
     } catch (err) {

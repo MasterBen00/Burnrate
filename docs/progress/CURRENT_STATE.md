@@ -2,12 +2,40 @@
 
 _Single source of truth for what exists and what's next. Update at every Session End._
 
-**Last updated:** 2026-05-24
-**Updated by:** Session 21 continuation - F008 Phase 2-5 local implementation complete. **Next step is production auth deploy + external invite verification.**
+**Last updated:** 2026-06-01
+**Updated by:** Doc-reconciliation pass. `CURRENT_STATE.md` had drifted ~5 commits behind `master`; this entry reconciles it against git history and `TASKS.md`. No fresh verification run was performed for the items in the reconciliation block — verification claims there are inherited from each feature's own commit.
 
 ---
 
 ## Completed
+
+- [x] **Post-deploy feature wave (reconciled from git, 2026-05-24 → 2026-06-01).** These all merged to `master` but were not recorded here; this entry closes the gap. See `TASKS.md` Done and the `docs/superpowers/specs/2026-05-24-*` design specs for detail.
+  - **F008 auth completion to production** — Google OAuth (`#8`), public unauthenticated home page (`#9`), in-browser profile image upload (auto crop+resize), account profile editor + avatar dropdown, dynamic-overflow NavBar (only links that fit render as pills, conditional Admin link), tighter FK ownership + sessions list, login tagline/greeting. Maintainer contact switched cefalo → gmail. Full privacy policy + terms.
+  - **F009 Category budgets** — `/budgets` per-category monthly envelopes with dashboard progress bars; `budgetProgress` analyzer.
+  - **F010 Anomaly detection** — real detection replaces the `## 8. Anomalies` export placeholder; `AnomaliesTile` on `/dashboard`.
+  - **F011 Recurring-rule suggestions** — pure `suggestRecurringRules` analyzer surfaced on `/recurring` with one-click create.
+  - **F012 Bill reminders** — `upcomingBills` analyzer + `UpcomingBillsTile`; feeds the digest's "Coming up" section.
+  - **F013 Budget alerts in weekly digest** — `formatWeeklyDigest` accepts `DigestExtras` (budget alerts + upcoming bills).
+  - **Savings goals** — `/goals` page + dashboard tile; create/edit/complete/reopen with optional per-account tracking.
+  - **Tags (v1 + v2)** — manage tags, attach from Quick-add, chips in lists, filter on `/transactions`, edit-form support, exports + activity stats.
+  - **Subscriptions tracker** — recurring-services tracker with monthly-cost KPI + `/api/cron/process-subscriptions` auto-renew job (daily `0 6 * * *`).
+  - **Weekly digest email** — `/api/cron/weekly-digest` sends the markdown digest via Resend every Monday `0 3 * * 1` UTC. See "Weekly digest email" note below.
+  - **Onboarding + data hygiene** — 5-slide onboarding tour; wipe-transactions-by-date-range on `/account`.
+  - **Note:** `vercel.json` now declares two crons (`region bom1`). Several routes beyond the original 10 now exist (`/goals`, `/budgets`, `/subscriptions`, `/account`, `/admin`, `/legal/*`, public home). The "MVP Acceptance" and "Bundle" tables below predate this wave and are stale — refresh from the next `npm run build` / Vercel deploy log.
+
+### Weekly digest email — how it works (no per-user opt-in flag exists)
+
+- **Trigger:** Vercel Cron only, `0 3 * * 1` (every Monday 03:00 **UTC**) hitting `GET /api/cron/weekly-digest`. It does not run in local dev.
+- **Gating:** the route 500s unless `CRON_SECRET`, `RESEND_API_KEY`, and `RESEND_FROM_EMAIL` are set. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically.
+- **Recipients:** every user who (a) has the **weekly-digest toggle enabled** (`users.weekly_digest_enabled`, default ON) **and** (b) has **≥1 transaction in the last 7 days**. No-activity weeks are skipped. The toggle lives under **Account → Notifications**; the cron filters on it. Env config above still gates the whole job.
+- **Rendering:** the markdown digest is rendered to styled HTML via `marked` (`src/core/email/weeklyDigest.ts`) and sent as `html` + `text` fallback — no more raw-markdown emails.
+
+### This session (2026-06-01) — digest opt-in flag, HTML email, goal-form fix
+
+- **Per-user digest opt-in** — added `users.weekly_digest_enabled` (boolean, default `true`; migration `drizzle/0006_remarkable_sabra.sql`, a safe `ADD COLUMN ... DEFAULT true NOT NULL`). New `setWeeklyDigest()` action, `DigestPreference` toggle on `/account` under a Notifications card, and the cron now filters recipients by the flag. Default-ON preserves existing behavior.
+- **HTML digest email** — added `marked` dependency + `renderWeeklyDigestEmail()` (Paper & Ink shell matching `magicLink.ts`); the weekly-digest cron sends rendered HTML with a plaintext fallback. (Safety note: the digest is built from and sent to the *same* user, so unsanitized markdown is self-contained; no DOMPurify added.)
+- **Goals form fix** — `AddGoalForm` now uses the canonical `items-end`/`space-y-1.5` layout and stacks the date + "Track via account" fields full-width (the 360px card made the two-column row wrap the label).
+- Verification: `npm run typecheck`, `npm run lint` (pre-existing warnings only), `npm run test` (190 passing), and `npm run build` (24 routes) all pass. **Migration 0006 not yet applied to production** — run `drizzle-kit migrate` against the Turso prod DB on deploy.
 - [x] **F008 Phase 2-5 multi-user/auth completion (Session 21 continuation).**
   - Added user ownership columns and composite indexes across finance/user-data tables, with migration `drizzle/0002_fancy_felicia_hardy.sql` and founder-data backfill fallback in `ensureFounderUser()`.
   - Updated domain Zod schemas with `userId`, scoped every feature query/action/page by authenticated ownership, and added `assertOwnership()` with not-found semantics.
@@ -167,9 +195,13 @@ _(none)_
 
 ## Next Recommended Step
 
-**Deploy and externally verify F008.** Local Phase 2-5 implementation is complete. Next session should configure real production auth env vars, verify the Resend sender/domain, run the Turso backup/restore drill on staging, deploy, and complete a maintainer + trusted invitee smoke test for signup, row isolation, account export, and weekly digest generation.
+**F008 deploy is done** — Google OAuth, magic link, public home, and the account/admin/legal surfaces are live on `master`. The remaining open auth item is the **strict DB ownership constraint** pass (`user_id` physically `NOT NULL` in libSQL via table rebuild) — see Known Issues and `TASKS.md`. Not urgent.
 
-After the invite smoke passes, return to post-deploy observation and pick the next finance feature from the backlog.
+The bigger debt this pass surfaced is **documentation**: a whole feature wave (goals, tags, subscriptions, digest email, anomaly, budgets) shipped without `CURRENT_STATE.md` being updated, and the MVP Acceptance / Bundle tables below are now stale. Recommended next steps:
+
+1. **Apply migration 0006 to production** — the digest opt-in column (`drizzle-kit migrate` against the Turso prod DB) on the next deploy.
+2. **Refresh the stale tables** — regenerate Bundle figures from a `npm run build` and reconcile the MVP Acceptance table against the now-live feature set + Vercel error logs (criteria 4 & 5 clocks end 2026-06-23).
+3. **Then pick the next feature** from real-use friction, per the triage note below.
 ### Superseded post-deploy triage note
 
 **Use the app daily and let the backlog reshuffle from real signal.** Now that Burnrate is live, the next feature should be picked by what actually friction-blocks the maintainer in week one of real use, not by a-priori bets. Specifically:
