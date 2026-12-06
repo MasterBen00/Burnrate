@@ -44,6 +44,8 @@ _(empty)_
 
 ## Done
 
+- [x] 2026-12-05 — Bank-statement CSV previews, atomic import, batch undo, and filtered mobile transaction history.
+
 - [x] 2026-06-01 - **Onboarding tour redesign** — replaced the 5 text-only slides with a 7-slide plain-language visual-on-top explainer (welcome · accounts · log a spend · needs-vs-wants · burn rate/runway with worked example · toolkit map · BYO-AI + privacy). New `onboarding-visuals.tsx`, reworked slides model + dialog (progress dots, example callouts, `max-w-xl`). Pure UI, no schema/deps. Spec `docs/superpowers/specs/2026-06-01-onboarding-tour-redesign-design.md`. 4 render tests. typecheck/lint/test(194)/build pass.
 - [x] 2026-06-01 - **Weekly digest opt-in + HTML email** — `users.weekly_digest_enabled` (migration 0006, default ON) with an Account → Notifications toggle; cron filters recipients by it. Digest now rendered to styled HTML via `marked` (`renderWeeklyDigestEmail`) instead of raw markdown. Also fixed `AddGoalForm` "Track via account" label wrapping.
 - [x] 2026-05-25 - **F012 Bill reminders** — Pure `upcomingBills(rules, nowIso, horizonDays)` analyzer in `src/core/analytics/metrics/upcomingBills.ts` projects each expense rule's next fire(s) across a configurable horizon (default 30 days). Honors pause/end dates, start dates inside the horizon, and short-month day-of-month clamping (a "31st" rule fires Feb 28). New `UpcomingBillsTile` server component on `/dashboard` shows up to 8 fires with relative ("Today", "Tomorrow", "In 3 days") and short date labels. Same analyzer feeds the weekly digest's new "Coming up next 7 days" section. 14 Vitest cases.

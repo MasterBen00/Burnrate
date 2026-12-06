@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import withPWA from '@ducanh2912/next-pwa';
+import withPWA, { runtimeCaching } from '@ducanh2912/next-pwa';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -16,5 +16,12 @@ export default withPWA({
   reloadOnOnline: true,
   workboxOptions: {
     disableDevLogs: true,
+    runtimeCaching: [
+      {
+        urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname === '/api/mobile/transactions',
+        handler: 'NetworkOnly',
+      },
+      ...runtimeCaching,
+    ],
   },
 })(nextConfig);

@@ -36,7 +36,10 @@ export const CreateRecurringRuleInputSchema = RecurringRuleBasicsInputSchema;
 export type CreateRecurringRuleInput = z.infer<typeof CreateRecurringRuleInputSchema>;
 
 export const UpdateRecurringRuleInputSchema = Basics.partial()
-  .extend({ id: RecurringRuleSchema.shape.id })
+  .extend({
+    id: RecurringRuleSchema.shape.id,
+    pausedAt: RecurringRuleSchema.shape.pausedAt.optional(),
+  })
   .superRefine((val, ctx) => {
     if (val.endDate && val.startDate && Date.parse(val.endDate) < Date.parse(val.startDate)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endDate'], message: 'End date cannot be before start date.' });

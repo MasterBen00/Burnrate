@@ -73,7 +73,43 @@ export const HistoryFiltersSchema = z.object({
   kind: z.enum(['expense', 'income', 'transfer', '']).optional(),
   q: z.string().optional(),
   tagIds: z.array(z.string()).optional(),
+  includeIncoming: z.boolean().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 export type HistoryFilters = z.infer<typeof HistoryFiltersSchema>;
+
+const StatementColumnSchema = z.number().int().min(0).max(99);
+export const StatementMappingSchema = z.object({
+  accountId: z.string().min(1).max(128),
+  date: StatementColumnSchema,
+  note: StatementColumnSchema.nullable(),
+  amount: StatementColumnSchema.nullable(),
+  debit: StatementColumnSchema.nullable().optional(),
+  credit: StatementColumnSchema.nullable().optional(),
+  negativeIsExpense: z.boolean(),
+  dateFormat: z.enum(['ymd', 'dmy', 'mdy']),
+}).refine(({ amount, debit, credit }) => amount != null
+  ? debit == null && credit == null
+  : debit != null && credit != null, 'Map either a signed amount or both debit and credit columns.');
+export type StatementMapping = z.infer<typeof StatementMappingSchema>;
+
+const CalendarDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((date) => {
+  const instant = new Date(date);
+  return Number.isFinite(+instant) && instant.toISOString().slice(0, 10) === date;
+}, 'Invalid calendar date.');
+
+export const MobileHistoryFiltersSchema = HistoryFiltersSchema.pick({
+  from: true,
+  to: true,
+  accountId: true,
+  categoryId: true,
+  q: true,
+  page: true,
+  limit: true,
+}).extend({
+  from: CalendarDateSchema.optional(),
+  to: CalendarDateSchema.optional(),
+  q: z.string().trim().max(200).optional(),
+  page: z.coerce.number().int().positive().max(1_000_000).default(1),
+}).refine(({ from, to }) => !from || !to || from <= to, 'Start date must not follow end date.');

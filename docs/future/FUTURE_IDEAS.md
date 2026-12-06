@@ -35,7 +35,7 @@ To promote an idea to the roadmap: discuss with the maintainer, draft a feature 
 
 ## Power features
 
-- **Bulk import from CSV** (bank statements).
+- **Bank-statement CSV import** is implemented with column mapping, validation, duplicate preview, and batch undo. Future extensions can cover more statement layouts.
 - **Recurring rule editor** with preview of next 12 instances.
 - **Tag intelligence** — auto-suggest tags based on note content.
 - **Custom analyzer plugins** — risky; violates the no-plugin-system rule. Probably no.

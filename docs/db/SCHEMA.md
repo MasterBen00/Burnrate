@@ -146,11 +146,16 @@ Indexes: `(parentId)`, `(nature)`.
 | occurredAt | text NOT NULL | ISO, user-facing time |
 | timezone | text NOT NULL DEFAULT 'Asia/Dhaka' | IANA |
 | sourceRuleId | text NULL | back-ref to recurring/debt rule |
+| importBatchId | text NULL FK → statement_import_batches(id) | assigned by statement import |
 | createdAt | text NOT NULL |
 | updatedAt | text NOT NULL |
 | syncStatus | text NOT NULL DEFAULT 'synced' | `local` `pending` `synced` `error` |
 
 Indexes: `(occurredAt)`, `(accountId, occurredAt)`, `(categoryId, occurredAt)`, `(kind, occurredAt)`, `(syncStatus)`.
+
+### `statement_import_batches`
+
+Each row belongs to a user and holds the selected account name, original import count, creation time and optional undo time. Migration `0007_statement_import_batches.sql` adds the table and the indexed nullable batch reference on transactions. Only statement import actions write either field.
 
 ### `tags`
 
@@ -258,7 +263,7 @@ Indexes: `(accountId, asOf)`. Reminder: rebuildable from `transactions`.
 
 - All FK columns have an index implicit via Drizzle when declared as `references()`.
 - Compound indexes on `(accountId, occurredAt)` and `(categoryId, occurredAt)` because they are the dominant access patterns (account ledger views, category breakdowns).
-- No FTS in v1; transaction notes are scanned client-side after fetch.
+- There is no transaction FTS index. History searches notes with a literal substring on the server. Mobile matches cached notes locally.
 
 ## Migration strategy
 

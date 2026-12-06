@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, desc, eq, gte, inArray, like, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import { db } from '@/core/db/client';
 import { transactions, accounts, categories, transactionTags } from '@/core/db/schema';
 import { TransactionSchema, type Transaction } from '@/core/domain/transaction';
@@ -28,10 +28,16 @@ export async function transactionsFiltered(
   const conds = [eq(transactions.userId, userId)];
   if (filters.from) conds.push(gte(transactions.occurredAt, filters.from + 'T00:00:00.000Z'));
   if (filters.to) conds.push(lte(transactions.occurredAt, filters.to + 'T23:59:59.999Z'));
-  if (filters.accountId) conds.push(eq(transactions.accountId, filters.accountId));
+  if (filters.accountId) {
+    const outgoing = eq(transactions.accountId, filters.accountId);
+    conds.push(filters.includeIncoming ? or(outgoing, eq(transactions.toAccountId, filters.accountId))! : outgoing);
+  }
   if (filters.categoryId) conds.push(eq(transactions.categoryId, filters.categoryId));
   if (filters.kind) conds.push(eq(transactions.kind, filters.kind as Transaction['kind']));
-  if (filters.q) conds.push(like(transactions.note, `%${filters.q}%`));
+  if (filters.q) {
+    const pattern = `%${filters.q.replace(/[!%_]/g, '!$&')}%`;
+    conds.push(sql`${transactions.note} LIKE ${pattern} ESCAPE '!'`);
+  }
 
   // Tag filter: AND-of-tags semantics. We require a transaction to carry ALL
   // selected tags, achieved by IN + GROUP BY HAVING count = N.

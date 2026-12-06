@@ -9,6 +9,8 @@ _Single source of truth for what exists and what's next. Update at every Session
 
 ## Completed
 
+- **Bank-statement import and mobile history (2026-12-05).** Transactions supports CSV mapping, preview, atomic import and batch undo. The mobile API provides paginated note, account, category and date filtering across transaction history.
+
 - [x] **Post-deploy feature wave (reconciled from git, 2026-05-24 → 2026-06-01).** These all merged to `master` but were not recorded here; this entry closes the gap. See `TASKS.md` Done and the `docs/superpowers/specs/2026-05-24-*` design specs for detail.
   - **F008 auth completion to production** — Google OAuth (`#8`), public unauthenticated home page (`#9`), in-browser profile image upload (auto crop+resize), account profile editor + avatar dropdown, dynamic-overflow NavBar (only links that fit render as pills, conditional Admin link), tighter FK ownership + sessions list, login tagline/greeting. Maintainer contact switched cefalo → gmail. Full privacy policy + terms.
   - **F009 Category budgets** — `/budgets` per-category monthly envelopes with dashboard progress bars; `budgetProgress` analyzer.
@@ -195,6 +197,8 @@ _(none)_
 | Generation for 1 month <2s | Verified locally; pipeline is pure functions over a few dozen rows. Re-verify on Vercel cold-start path once 30 days of data exist. |
 
 ## Next Recommended Step
+
+When deploying bank-statement import, apply migration 0007 before serving the new web routes. The Flutter online history flow requires the updated mobile API.
 
 **F008 deploy is done** — Google OAuth, magic link, public home, and the account/admin/legal surfaces are live on `master`. The remaining open auth item is the **strict DB ownership constraint** pass (`user_id` physically `NOT NULL` in libSQL via table rebuild) — see Known Issues and `TASKS.md`. Not urgent.
 

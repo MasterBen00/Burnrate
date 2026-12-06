@@ -10,7 +10,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      'client-only': path.resolve(__dirname, './node_modules/.pnpm/client-only@0.0.1/node_modules/client-only/index.js'),
+      'client-only': path.resolve(__dirname, './node_modules/next/dist/compiled/client-only/index.js'),
+      'server-only': path.resolve(__dirname, './node_modules/next/dist/compiled/server-only/empty.js'),
     },
   },
   test: {

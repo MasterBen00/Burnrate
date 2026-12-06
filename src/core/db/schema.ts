@@ -127,6 +127,19 @@ export const categories = sqliteTable(
 
 // ---------- transactions ----------
 
+export const statementImportBatches = sqliteTable(
+  'statement_import_batches',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    accountName: text('account_name').notNull(),
+    createdAt: text('created_at').notNull(),
+    importedCount: integer('imported_count').notNull(),
+    undoneAt: text('undone_at'),
+  },
+  (t) => ({ userCreatedAtIdx: index('statement_import_batches_user_created_at_idx').on(t.userId, t.createdAt) }),
+);
+
 export const transactions = sqliteTable(
   'transactions',
   {
@@ -147,6 +160,7 @@ export const transactions = sqliteTable(
     occurredAt: text('occurred_at').notNull(),
     timezone: text('timezone').notNull().default('Asia/Dhaka'),
     sourceRuleId: text('source_rule_id'),
+    importBatchId: text('import_batch_id').references(() => statementImportBatches.id),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
     syncStatus: text('sync_status', { enum: ['local', 'pending', 'synced', 'error'] }).notNull().default('synced'),
@@ -157,6 +171,7 @@ export const transactions = sqliteTable(
     userCategoryOccurredAtIdx: index('tx_user_category_occurred_at_idx').on(t.userId, t.categoryId, t.occurredAt),
     userKindOccurredAtIdx: index('tx_user_kind_occurred_at_idx').on(t.userId, t.kind, t.occurredAt),
     userSyncStatusIdx: index('tx_user_sync_status_idx').on(t.userId, t.syncStatus),
+    importBatchIdx: index('tx_import_batch_idx').on(t.importBatchId),
   }),
 );
 

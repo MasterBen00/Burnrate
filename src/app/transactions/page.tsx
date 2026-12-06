@@ -75,7 +75,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       <NavBar />
       <header className="mb-6 space-y-1">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Burnrate</p>
-        <h1 className="text-3xl font-semibold text-foreground">Transactions</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-semibold text-foreground">Transactions</h1>
+          <Link href={'/transactions/import' as Route} className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent">Import bank statement</Link>
+        </div>
         <p className="text-sm text-muted-foreground">
           {total} transaction{total !== 1 ? 's' : ''} found
         </p>

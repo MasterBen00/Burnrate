@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const PUBLIC_PREFIXES = [
   '/api/auth',
   '/api/health',
+  '/api/mobile',
   '/api/cron',
   '/_next',
   '/icons',
