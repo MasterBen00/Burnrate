@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/release-statement-migration.mjs --production-release && npm run build",
   "regions": ["bom1"],
   "crons": [
     {
