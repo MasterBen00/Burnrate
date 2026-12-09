@@ -35,3 +35,4 @@ YYYY-MM-DD - <task> - <one-sentence outcome>
 - 2026-05-22 - F001 expenses - Data layer + minimal UI shipped; quick-add form and recent list working end-to-end against local libSQL.
 - 2026-05-22 - scaffold - Documentation system, architecture spec, and runnable Next.js skeleton established.
 2026-12-05 · Statement import and transaction history · Added CSV mapping, duplicate preview, atomic import and undo, and paginated mobile filters.
+2026-12-06 · Statement import · Added a downloadable CSV example and verified it with the default parser mapping.

@@ -1,7 +1,19 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseStatement, classifyStatement } from './statement';
 
 describe('bank statement import', () => {
+  it('accepts the downloadable example with the default column mapping', () => {
+    const csv = readFileSync(new URL('../../../public/statement-sample.csv', import.meta.url), 'utf8');
+    const rows = classifyStatement(parseStatement(csv), {
+      accountId: 'checking', date: 0, amount: 1, note: 2, negativeIsExpense: true, dateFormat: 'ymd',
+    }, []);
+    expect(rows.map((row) => [row.status, row.amount, row.kind, row.note])).toEqual([
+      ['ready', 4200, 'expense', 'Groceries, fruit and vegetables'],
+      ['ready', 12500, 'income', 'Sample refund'],
+    ]);
+  });
+
   it('maps quoted descriptions, signed decimal amounts and validates dates', () => {
     const csv = '\uFEFFDescription,Posted,Net\r\n"Cafe, downtown",2026-02-28,"(1,234.50)"\r\nRefund,2026-03-01,25.08\r\nInvalid,2026-02-30,5';
     const rows = classifyStatement(parseStatement(csv), {

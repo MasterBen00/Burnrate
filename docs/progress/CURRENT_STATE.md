@@ -9,6 +9,8 @@ _Single source of truth for what exists and what's next. Update at every Session
 
 ## Completed
 
+- **Bank-statement CSV example (2026-12-06).** The import form links to a sample with signed amounts and a quoted description. A parser test checks that it works with the default mapping.
+
 - **Bank-statement import and mobile history (2026-12-05).** Transactions supports CSV mapping, preview, atomic import and batch undo. The mobile API provides paginated note, account, category and date filtering across transaction history.
 
 - [x] **Post-deploy feature wave (reconciled from git, 2026-05-24 → 2026-06-01).** These all merged to `master` but were not recorded here; this entry closes the gap. See `TASKS.md` Done and the `docs/superpowers/specs/2026-05-24-*` design specs for detail.

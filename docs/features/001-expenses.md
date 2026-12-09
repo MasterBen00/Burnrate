@@ -44,6 +44,8 @@ All inputs Zod-validated via `features/expenses/dto.ts`.
 
 Open **Import bank statement** from Transactions. Select an active account, upload a UTF-8 CSV with headers, then map date, optional description, and either a signed amount or debit and credit columns. Preview separates new, invalid, and duplicate rows. Dupe matching uses date, direction, amount and a normalized description within the selected account and currency. The import runs in one database transaction and checks the preview again before saving. History can undo a batch, removing only transactions created by that import. Maximum statement size is 256 KB and 2,000 records.
 
+The import form links to a sample CSV showing the default date and signed amount format, including a quoted description with a comma.
+
 ### Mobile transaction history
 
 `GET /api/mobile/transactions` uses the mobile session and accepts `q`, `accountId`, `categoryId`, `from`, `to`, `page` and `limit`. Date boundaries are inclusive UTC dates. Account filtering includes transfers into and out of the account. The response contains `transactions`, `transactionTags` and `nextPage`, which is null on the final page.

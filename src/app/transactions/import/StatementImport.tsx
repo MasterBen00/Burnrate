@@ -197,7 +197,12 @@ export function StatementImport({ accounts, batches }: { accounts: Account[]; ba
             <span>Statement CSV</span>
             <input type="file" accept=".csv,text/csv" onChange={loadFile} className="block max-w-full text-sm" />
           </label>
-          <p className="text-sm text-muted-foreground">Use a comma-separated file with column headers and up to 2,000 transactions. Amounts use the selected account’s currency.</p>
+          <p className="text-sm text-muted-foreground">
+            Use a comma-separated file with column headers and up to 2,000 transactions. Amounts use the selected account’s currency.{' '}
+            <a href="/statement-sample.csv" download className="font-medium text-foreground underline underline-offset-4">
+              Download a sample CSV
+            </a>
+          </p>
           {file && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
