@@ -9,6 +9,8 @@ _Single source of truth for what exists and what's next. Update at every Session
 
 ## Completed
 
+- **Public statement preview (2026-12-19).** The homepage previews the fictional statement through the same parser and duplicate classifier used by the signed-in importer.
+
 - **Bank-statement CSV example (2026-12-06).** The import form links to a sample with signed amounts and a quoted description. A parser test checks that it works with the default mapping.
 
 - **Bank-statement import and mobile history (2026-12-05).** Transactions supports CSV mapping, preview, atomic import and batch undo. The mobile API provides paginated note, account, category and date filtering across transaction history.

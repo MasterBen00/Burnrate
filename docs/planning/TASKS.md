@@ -44,6 +44,8 @@ _(empty)_
 
 ## Done
 
+- [x] 2026-12-19 - **Public statement preview** — Signed-out visitors can preview a fictional CSV with one row that matches a simulated existing transaction.
+
 - [x] 2026-12-05 — Bank-statement CSV previews, atomic import, batch undo, and filtered mobile transaction history.
 
 - [x] 2026-06-01 - **Onboarding tour redesign** — replaced the 5 text-only slides with a 7-slide plain-language visual-on-top explainer (welcome · accounts · log a spend · needs-vs-wants · burn rate/runway with worked example · toolkit map · BYO-AI + privacy). New `onboarding-visuals.tsx`, reworked slides model + dialog (progress dots, example callouts, `max-w-xl`). Pure UI, no schema/deps. Spec `docs/superpowers/specs/2026-06-01-onboarding-tour-redesign-design.md`. 4 render tests. typecheck/lint/test(194)/build pass.

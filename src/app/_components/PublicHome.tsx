@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { SampleStatement } from './SampleStatement';
 
 export function PublicHome() {
   return (
@@ -25,6 +26,9 @@ export function PublicHome() {
         </div>
       </section>
 
+      <div className="mt-10">
+        <SampleStatement />
+      </div>
       <div className="my-12 h-px bg-border md:my-16" />
 
       <Section eyebrow="01" title="What it does">
