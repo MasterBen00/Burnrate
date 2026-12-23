@@ -37,3 +37,4 @@ YYYY-MM-DD - <task> - <one-sentence outcome>
 2026-12-05 · Statement import and transaction history · Added CSV mapping, duplicate preview, atomic import and undo, and paginated mobile filters.
 2026-12-06 · Statement import · Added a downloadable CSV example and verified it with the default parser mapping.
 2026-12-19 · Public statement preview · Signed-out visitors can preview a fictional CSV and see how Burnrate marks a duplicate.
+2026-12-23 · What-if runway simulator · Added a read-only page that compares current and new runway for temporary spending and income changes.

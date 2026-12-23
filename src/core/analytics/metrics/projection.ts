@@ -93,7 +93,7 @@ export function projectBalance(input: ProjectInput): ProjectionResult {
   };
 }
 
-function isActiveOn(rule: RecurringRule, dayMs: number): boolean {
+export function isActiveOn(rule: RecurringRule, dayMs: number): boolean {
   if (rule.pausedAt && Date.parse(rule.pausedAt) <= dayMs) return false;
   if (Date.parse(rule.startDate) > dayMs + 86_400_000 - 1) return false; // allow same-day start
   if (rule.endDate && Date.parse(rule.endDate) < dayMs) return false;
@@ -139,7 +139,7 @@ function toDateOnly(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
-function monthlyEquivalent(amount: number, cadence: RecurringRule['cadence']): number {
+export function monthlyEquivalent(amount: number, cadence: RecurringRule['cadence']): number {
   switch (cadence) {
     case 'daily':
       return amount * DAILY_TO_MONTHLY;

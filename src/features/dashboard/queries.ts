@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { db } from '@/core/db/client';
 import { accounts, categories, recurringRules, transactions } from '@/core/db/schema';
 import { TransactionSchema, type Transaction } from '@/core/domain/transaction';
@@ -9,6 +9,8 @@ import { RecurringRuleSchema, type RecurringRule } from '@/core/domain/recurring
 import { runDashboardPipeline, type DashboardData } from '@/core/analytics/pipelines/dashboardPipeline';
 import { liquidAssets } from '@/core/analytics/metrics/runway';
 import { projectBalance, type ProjectionResult } from '@/core/analytics/metrics/projection';
+import { buildWhatIfBasis, type WhatIfBasis } from '@/core/analytics/metrics/whatIf';
+import { DEFAULT_CURRENCY } from '@/core/config/constants';
 import { rangeLastNDays, type DateRange } from '@/core/lib/dates';
 
 /**
@@ -60,6 +62,34 @@ export async function loadProjection(userId: string, todayIso: string, horizonDa
     rules,
     todayIso,
     horizonDays,
+  });
+}
+
+/**
+ * Totals behind the "What if" simulator. Read-only; the scenario itself never leaves
+ * the browser. The currency is the first account's, as on the dashboard.
+ */
+export async function loadWhatIfBasis(userId: string, range: DateRange, todayIso: string): Promise<WhatIfBasis> {
+  const [txRows, accountRows, categoryRows, ruleRows] = await Promise.all([
+    db.select().from(transactions).where(eq(transactions.userId, userId)),
+    db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.userId, userId), isNull(accounts.archivedAt)))
+      .orderBy(asc(accounts.name)),
+    db.select().from(categories).where(eq(categories.userId, userId)),
+    db.select().from(recurringRules).where(eq(recurringRules.userId, userId)),
+  ]);
+
+  const acct = accountRows.map((r) => AccountSchema.parse(r));
+  return buildWhatIfBasis({
+    transactions: txRows.map((r) => TransactionSchema.parse(r)),
+    accounts: acct,
+    categories: categoryRows.map((r) => CategorySchema.parse(r)),
+    rules: ruleRows.map((r) => RecurringRuleSchema.parse(r)),
+    range,
+    todayIso,
+    currency: acct[0]?.currency ?? DEFAULT_CURRENCY,
   });
 }
 

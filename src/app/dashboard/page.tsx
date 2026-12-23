@@ -1,5 +1,8 @@
+import Link from 'next/link';
+import type { Route } from 'next';
 import { ensureDefaults } from '@/core/db/seed';
 import { NavBar } from '@/app/_components/NavBar';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PeriodSelector } from '@/features/dashboard/components/client/PeriodSelector';
 import { MetricsCards } from '@/features/dashboard/components/server/MetricsCards';
@@ -72,6 +75,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const categoryColors = new Map(allCategories.map((c) => [c.id, c.color] as const));
   const currency = accountsLite[0]?.currency ?? DEFAULT_CURRENCY;
 
+  const whatIfParams = new URLSearchParams({ range: effectivePreset });
+  if (effectivePreset === 'custom' && sp.from && sp.to) {
+    whatIfParams.set('from', sp.from);
+    whatIfParams.set('to', sp.to);
+  }
+
   return (
     <main className="container mx-auto max-w-6xl px-6 py-6 lg:py-8">
       <NavBar />
@@ -87,6 +96,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
       <section className="mb-8">
         <MetricsCards metrics={data.metrics} currency={currency} cashflow={data.cashflow.points} />
+        <div className="mt-3 flex justify-end">
+          <Button asChild variant="outline" size="sm" className="h-11 w-full sm:h-9 sm:w-auto">
+            <Link href={`/dashboard/what-if?${whatIfParams.toString()}` as Route}>
+              What if I spent less?
+            </Link>
+          </Button>
+        </div>
       </section>
 
       <section className="mb-6">

@@ -110,7 +110,7 @@ All criteria met as of 2026-05-24.
 - Trend detection on the baseline (acceleration / deceleration).
 - Currency conversion for multi-currency accounts (projection runs in the primary currency of the first account).
 - User-configurable horizon (locked to 90 days from the dashboard).
-- Editing what-if scenarios ("what if I pause this rule?").
+- Editing what-if scenarios ("what if I pause this rule?"). Category cuts and income/expense changes live in `010-what-if.md`.
 
 ## Open Questions
 

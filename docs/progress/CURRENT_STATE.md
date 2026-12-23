@@ -9,6 +9,8 @@ _Single source of truth for what exists and what's next. Update at every Session
 
 ## Completed
 
+- **What-if runway simulator (2026-12-23).** `/dashboard/what-if`, linked under the runway hero, tries category cuts and an income or expense change without saving anything. With no changes it matches the dashboard. See `docs/features/010-what-if.md`.
+
 - **Public statement preview (2026-12-19).** The homepage previews the fictional statement through the same parser and duplicate classifier used by the signed-in importer.
 
 - **Bank-statement CSV example (2026-12-06).** The import form links to a sample with signed amounts and a quoted description. A parser test checks that it works with the default mapping.
@@ -227,6 +229,8 @@ See `docs/planning/TASKS.md` for the full backlog. `docs/deployment/VERCEL.md` a
 
 ## Known Issues
 
+- **Balance projection can count logged recurring expenses twice.** The 30-day baseline already contains a logged rule, but `projectBalance` removes only one day's share when the rule fires, so most of the amount is subtracted again and the zero date can be too early. Left unchanged; the what-if simulator inherits it so that it matches the dashboard.
+- **`includeInBurn` and currency are ignored by the dashboard burn and runway.** Every account's spending counts, and different currencies are added as if they were one.
 - **F008 ownership migration uses nullable `user_id` at the physical SQLite layer.** libSQL cannot safely `ALTER TABLE ADD COLUMN user_id TEXT NOT NULL` on populated tables without a table rebuild. The app schema/types treat `userId` as required, migrations backfill existing rows, and `ensureFounderUser()` backfills any remaining null founder rows. A future strictness pass can rebuild tables to enforce DB-level NOT NULL.
 - **No drag-to-reorder.**
 - **Anomaly / behavioral sections in exports are placeholders** ("No findings"). Real detection is Phase 2/3 per spec.

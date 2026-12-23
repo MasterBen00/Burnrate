@@ -30,6 +30,7 @@ Move items between sections as state changes. Newest at the top within each sect
 - [ ] **More tests** - `runway`, `savingsRate`, `categoryBreakdown`, `topTransactions`, `priorPeriodOf`, `tldr` (round out analytics + export coverage).
 - [ ] **Balance SQL aggregate** - replace in-JS `computeBalances` fetch with a SQL aggregate query. Also consolidates the projection's separate `loadProjection` fetch.
 - [ ] **Custom date popup** - swap native `<input type="date">` for a `react-day-picker` + Popover + Calendar primitive so the picker chrome matches Paper & Ink. Affects 6 call sites: PeriodSelector, ExportForm, QuickAddForm, AddRuleForm, RuleCard, TransactionFilters.
+- [ ] **Projection recurring double count** - `projectBalance` should offset a rule's whole share of the baseline, not one day's. Also decide whether burn should honour `includeInBurn` and separate currencies.
 - [ ] **Projection trend baseline** - improve `loadProjection`'s baseline to detect acceleration / deceleration instead of flat 30-day mean. Worth doing if the flat-line model misleads in practice.
 - [ ] **Theme system live-update** - `matchMedia` listener in `ThemeSync` so OS theme changes apply without navigation.
 - [ ] **Projection on mobile** - verify the chart renders cleanly at 375px; tick density and zero-cross label position may need adjustment.
@@ -43,6 +44,8 @@ _(empty)_
 _(empty)_
 
 ## Done
+
+- [x] 2026-12-23 - **What-if runway simulator** — `/dashboard/what-if` compares current and new runway for temporary spending cuts and income or expense changes.
 
 - [x] 2026-12-19 - **Public statement preview** — Signed-out visitors can preview a fictional CSV with one row that matches a simulated existing transaction.
 
