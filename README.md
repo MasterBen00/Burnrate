@@ -600,7 +600,7 @@ If you're an AI agent reading this and considering a change, the project is **op
 
 ## License & contact
 
-License: Personal use, all rights reserved by the maintainer until further notice.
+License: [MIT](LICENSE).
 
 Maintainer: **Beniamin** — <bensonhedge00@gmail.com>
 
